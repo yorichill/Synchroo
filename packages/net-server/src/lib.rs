@@ -6,5 +6,5 @@ pub mod room;
 pub mod server;
 
 pub use multidata::MultiData;
-pub use room::{Room, RoomSnapshot};
+pub use room::{LogEntry, Room, RoomSnapshot};
 pub use server::{ServerHandle, SynchroServer};

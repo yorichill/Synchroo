@@ -237,6 +237,16 @@ async fn checked_location_sends_item_to_other_player() {
     }
     assert_eq!(msg["type"], "ItemSend");
     assert_eq!(msg["receiving"], 2);
+    // The launcher sees the same event with names resolved.
+    let snapshot = server.room.lock().await.snapshot();
+    assert!(
+        snapshot
+            .events
+            .iter()
+            .any(|e| e.kind == "ItemSend" && e.text == "Alice sent Sword to Bob (A)"),
+        "{:?}",
+        snapshot.events
+    );
 
     // Re-sending the same check delivers nothing new.
     alice

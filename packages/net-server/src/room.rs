@@ -40,7 +40,21 @@ pub struct RoomState {
 pub struct RoomSnapshot {
     pub seed_name: String,
     pub players: Vec<PlayerSnapshot>,
+    /// Latest messages, oldest first, with names resolved.
+    pub events: Vec<LogEntry>,
 }
+
+/// A broadcast message rendered as plain text for the launcher and the overlay.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct LogEntry {
+    /// Unix time in seconds.
+    pub time: f64,
+    /// PrintJSON type: ItemSend, Join, Part, Chat, Goal, Hint…
+    pub kind: String,
+    pub text: String,
+}
+
+const LOG_SIZE: usize = 200;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct PlayerSnapshot {
@@ -73,6 +87,9 @@ pub struct Room {
     clients: HashMap<ClientId, Client>,
     next_client: ClientId,
     save_path: Option<PathBuf>,
+    log: std::collections::VecDeque<LogEntry>,
+    item_names: HashMap<(String, i64), String>,
+    location_names: HashMap<(String, i64), String>,
 }
 
 impl Room {
@@ -92,12 +109,25 @@ impl Room {
                     ..Default::default()
                 });
         }
+        let mut item_names = HashMap::new();
+        let mut location_names = HashMap::new();
+        for (game, data) in &multidata.datapackage {
+            for (name, id) in &data.item_name_to_id {
+                item_names.insert((game.clone(), *id), name.clone());
+            }
+            for (name, id) in &data.location_name_to_id {
+                location_names.insert((game.clone(), *id), name.clone());
+            }
+        }
         Self {
             multidata,
             state,
             clients: HashMap::new(),
             next_client: 1,
             save_path,
+            log: Default::default(),
+            item_names,
+            location_names,
         }
     }
 
@@ -135,7 +165,32 @@ impl Room {
                     }
                 })
                 .collect(),
+            events: self.log.iter().cloned().collect(),
         }
+    }
+
+    /// Render a message's parts to text, resolving player, item and location ids.
+    pub fn render(&self, msg: &PrintJson) -> String {
+        msg.data
+            .iter()
+            .map(|part| {
+                let text = part.text.clone().unwrap_or_default();
+                let id = text.parse::<i64>().ok();
+                let game = part.player.map(|p| self.slot_game(p)).unwrap_or_default();
+                match (part.part_type.as_deref(), id) {
+                    (Some("player_id"), Some(slot)) => self.slot_name(slot as u32),
+                    (Some("item_id"), Some(item)) => {
+                        self.item_names.get(&(game, item)).cloned().unwrap_or(text)
+                    }
+                    (Some("location_id"), Some(loc)) => self
+                        .location_names
+                        .get(&(game, loc))
+                        .cloned()
+                        .unwrap_or(text),
+                    _ => text,
+                }
+            })
+            .collect()
     }
 
     // ── Connection lifecycle ─────────────────────────────────────────────────
@@ -869,8 +924,17 @@ impl Room {
         }
     }
 
-    /// Send a text message to every authenticated client that accepts text.
-    fn broadcast_text(&self, msg: PrintJson) {
+    /// Send a text message to every authenticated client that accepts text, and log it.
+    fn broadcast_text(&mut self, msg: PrintJson) {
+        let entry = LogEntry {
+            time: now(),
+            kind: msg.msg_type.clone().unwrap_or_default(),
+            text: self.render(&msg),
+        };
+        if self.log.len() == LOG_SIZE {
+            self.log.pop_front();
+        }
+        self.log.push_back(entry);
         let packet = ServerPacket::PrintJson(msg);
         for c in self.clients.values() {
             if let Some(auth) = &c.auth {

@@ -10,14 +10,14 @@ pub fn run() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
+        .manage(commands::AppState::default())
         .invoke_handler(tauri::generate_handler![
             commands::detect_games,
+            commands::list_games,
             commands::create_session,
-            commands::start_server,
             commands::stop_server,
             commands::get_session_state,
-            commands::load_game_config,
-            commands::validate_game_config,
+            commands::list_sessions,
         ])
         .run(tauri::generate_context!())
         .expect("error running Synchro");

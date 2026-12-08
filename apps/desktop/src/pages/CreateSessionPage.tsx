@@ -11,6 +11,7 @@ import {
   Toggle,
 } from "../ui/primitives";
 import { GAMES } from "../data/games";
+import { errorMessage, type SessionInfo } from "../lib/session";
 
 interface Slot {
   name: string;
@@ -24,6 +25,8 @@ export default function CreateSessionPage() {
   const [port, setPort] = useState("38281");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const ready = slots.length > 0 && slots.every((s) => s.name.trim() && s.game);
   const navigate = useNavigate();
 
   const addSlot = () => setSlots((s) => (s.length < MAX_SLOTS ? [...s, { name: "", game: "" }] : s));
@@ -33,13 +36,14 @@ export default function CreateSessionPage() {
 
   const handleCreate = async () => {
     setSubmitting(true);
+    setError(null);
     try {
-      const info = await invoke<{ session_id: string; seed: number }>("create_session", {
-        config: { slots, port: Number(port), password: password || null },
+      const info = await invoke<SessionInfo>("create_session", {
+        config: { slots, port: Number(port), password: password || null, seed: null },
       });
       navigate(`/session/${info.session_id}`);
     } catch (err) {
-      console.error(err);
+      setError(errorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -48,11 +52,11 @@ export default function CreateSessionPage() {
   return (
     <Shell
       title="Nouvelle session"
-      subtitle="Configure les slots, génère un seed, lance le serveur"
+      subtitle={error ?? "Configure les slots, génère un seed, lance le serveur"}
       actions={
         <Btn
           variant="primary"
-          disabled={slots.length === 0 || submitting}
+          disabled={!ready || submitting}
           onClick={handleCreate}
         >
           {submitting ? "Lancement…" : "Générer & Lancer ↗"}
