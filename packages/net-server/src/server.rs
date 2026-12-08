@@ -27,10 +27,7 @@ impl SynchroServer {
         }
     }
 
-    async fn handle_connection(
-        stream: tokio::net::TcpStream,
-        peer_addr: SocketAddr,
-    ) -> Result<()> {
+    async fn handle_connection(stream: tokio::net::TcpStream, peer_addr: SocketAddr) -> Result<()> {
         use tokio_tungstenite::accept_async;
         let _ws_stream = accept_async(stream).await?;
         info!("WebSocket handshake complete for {}", peer_addr);

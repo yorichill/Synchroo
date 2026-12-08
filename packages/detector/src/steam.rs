@@ -8,7 +8,7 @@ const SYNCHRO_STEAM_GAMES: &[(u64, &str, &str)] = &[
 
 pub fn detect() -> Vec<DetectedGame> {
     let mut detected = Vec::new();
-    
+
     let steam_dir = match steamlocate::SteamDir::locate() {
         Ok(dir) => dir,
         Err(_) => return detected,

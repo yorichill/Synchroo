@@ -1,5 +1,5 @@
-pub mod steam;
 pub mod emulator;
+pub mod steam;
 
 use serde::{Deserialize, Serialize};
 

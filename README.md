@@ -19,10 +19,10 @@ Synchro est un système de modification inter-jeux révolutionnaire qui fusionne
 
 | Jeu | Plateforme | Statut |
 |---|---|---|
-| Hollow Knight | Steam | ✅ MVP |
-| Hollow Knight: Silksong | Steam | ✅ MVP |
-| A Link to the Past | RetroArch / SNES | ✅ MVP |
-| Ocarina of Time | RetroArch / N64 | ✅ MVP |
+| Hollow Knight | Steam | 🚧 Jeu pilote, en cours |
+| Hollow Knight: Silksong | Steam | 🟡 Prévu |
+| A Link to the Past | RetroArch / SNES | 🟡 Prévu |
+| Ocarina of Time | RetroArch / N64 | 🟡 Prévu |
 | Elden Ring | Steam (offline) | 🟡 Phase 2 |
 | Dragon Age: Origins | PC natif | 🟠 Phase 3 |
 
@@ -54,7 +54,7 @@ Synchro est un système de modification inter-jeux révolutionnaire qui fusionne
 ## Démarrage rapide
 
 ```bash
-# Prérequis : Node 20+, pnpm, Rust stable
+# Prérequis : Node 20+, pnpm 10, Rust stable
 bash scripts/setup.sh
 pnpm dev
 ```

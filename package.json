@@ -7,13 +7,20 @@
     "build": "pnpm --filter desktop tauri build",
     "overlay:dev": "pnpm --filter overlay dev",
     "lint": "pnpm -r lint",
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck"
   },
   "devDependencies": {
-    "typescript": "^5.4.0"
+    "@eslint/js": "^9.39.4",
+    "eslint": "^9.39.4",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^17.15.0",
+    "typescript": "^5.4.0",
+    "typescript-eslint": "^8.75.0"
   },
   "engines": {
     "node": ">=20.0.0",
     "pnpm": ">=9.0.0"
-  }
+  },
+  "type": "module"
 }

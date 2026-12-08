@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Btn, Card, Col, Field, Row, Section, Shell } from "../ui/primitives";
+import { Btn, Card, Col, Field, Section, Shell } from "../ui/primitives";
 
 const CODE_LEN = 6;
 

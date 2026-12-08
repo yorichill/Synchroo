@@ -10,26 +10,29 @@ archipelago_compatible: true
 
 items:
   # Progression (Hornet tools)
-  - id: 69000, name: "Ascendant's Mark",   classification: progression
-  - id: 69001, name: "Silk Spear",          classification: progression
-  - id: 69002, name: "Lace",                classification: progression
-  - id: 69003, name: "Dash Slash",          classification: progression
+  - { id: 69000, name: "Ascendant's Mark",   classification: progression }
+  - { id: 69001, name: "Silk Spear",          classification: progression }
+  - { id: 69002, name: "Lace",                classification: progression }
+  - { id: 69003, name: "Dash Slash",          classification: progression }
   # Useful
-  - id: 69020, name: "Needle",              classification: useful
-  - id: 69021, name: "Bell Fragment",       classification: useful
+  - { id: 69020, name: "Needle",              classification: useful }
+  - { id: 69021, name: "Bell Fragment",       classification: useful }
   # Filler
-  - id: 69050, name: "Silk Drop",           classification: filler
+  - { id: 69050, name: "Silk Drop",           classification: filler }
   # Traps
-  - id: 69090, name: "Binding Trap",        classification: trap
+  - { id: 69090, name: "Binding Trap",        classification: trap }
 
 locations:
-  - id: 70000, name: "Pharloom - Opening Chest", region: "Pharloom Entry", rules: []
+  - { id: 70000, name: "Pharloom - Opening Chest", region: "Pharloom Entry", rules: [] }
 
 regions:
   - name: "Menu"
     connects_to:
       - region: "Pharloom Entry"
         rules: []
+
+  - name: "Pharloom Entry"
+    connects_to: []
 
 options:
   death_link:

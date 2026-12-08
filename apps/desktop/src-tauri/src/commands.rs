@@ -28,7 +28,7 @@ pub struct SessionInfo {
 
 #[tauri::command]
 pub async fn create_session(config: SessionConfig) -> Result<SessionInfo, String> {
-    let seed = config.seed.unwrap_or_else(|| rand_seed());
+    let seed = config.seed.unwrap_or_else(rand_seed);
     // TODO: Sprint 2 — load configs, run generator, persist session
     Ok(SessionInfo {
         session_id: format!("{:X}", seed & 0xFFFF),
