@@ -131,15 +131,17 @@ impl ArchipelagoInstall {
             .map(|e| e.path())
             .find(|p| p.extension().is_some_and(|x| x == "zip"));
         let Some(zip) = zip else {
-            let tail: Vec<&str> = log.lines().rev().take(8).collect();
-            let tail: Vec<&str> = tail.into_iter().rev().collect();
-            return Err(format!(
-                "Archipelago n'a pas pu générer la partie :\n{}",
-                tail.join("\n")
-            ));
+            return Err(explain_failure(&log));
         };
         let bytes = std::fs::read(&zip).map_err(|e| e.to_string())?;
         let seed_data = net_server::archipelago::read_output(&bytes)?;
+        if !seed_data.player_files.is_empty() {
+            let patches = work.join("patches");
+            std::fs::create_dir_all(&patches).map_err(|e| e.to_string())?;
+            for (name, data) in &seed_data.player_files {
+                std::fs::write(patches.join(name), data).map_err(|e| e.to_string())?;
+            }
+        }
         let mut multidata = seed_data.multidata;
         // The host's settings win over Archipelago's host.yaml.
         multidata.options.password = options.password;
@@ -153,6 +155,25 @@ impl ArchipelagoInstall {
             spoiler: seed_data.spoiler.unwrap_or_default(),
         })
     }
+}
+
+/// Turn Archipelago's log into a message the host can act on.
+fn explain_failure(log: &str) -> String {
+    let tail: Vec<&str> = log.lines().rev().take(8).collect();
+    let tail: Vec<&str> = tail.into_iter().rev().collect();
+    let hint = if log.contains("No world found to handle game") {
+        "Un monde de jeu manque : copie son .apworld dans le dossier custom_worlds d'Archipelago.\n"
+    } else if log.contains("rom_file") || log.contains("Rom(") || log.contains("ROM") {
+        "Archipelago a besoin de la ROM du jeu : place-la dans le dossier d'Archipelago \
+         (pour Ocarina of Time : « The Legend of Zelda - Ocarina of Time.z64 ») \
+         ou indique-la dans host.yaml.\n"
+    } else {
+        ""
+    };
+    format!(
+        "{hint}Archipelago n'a pas pu générer la partie :\n{}",
+        tail.join("\n")
+    )
 }
 
 /// Archipelago player file for one slot: the config's `archipelago_options`,
@@ -212,6 +233,14 @@ mod tests {
         assert_eq!(v["game"], "Elden Ring");
         assert_eq!(v["Elden Ring"]["num_regions"], 4);
         assert_eq!(v["Elden Ring"]["enable_dlc"], false);
+    }
+
+    #[test]
+    fn failures_get_a_hint() {
+        let rom = explain_failure("  File \"worlds/oot/__init__.py\", line 206\n    rom = Rom(file=oot_settings.rom_file)\nModuleNotFoundError: No module named 'tkinter'");
+        assert!(rom.starts_with("Archipelago a besoin de la ROM"), "{rom}");
+        let world = explain_failure("Exception: No world found to handle game Foo.");
+        assert!(world.contains("custom_worlds"), "{world}");
     }
 
     #[test]

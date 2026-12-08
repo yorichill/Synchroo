@@ -1,0 +1,15 @@
+# Breath of the Wild runs on Savage Wind, a PC recompilation of the Switch game
+# (version 1.9.0, from the player's own dump), with the community world
+# "Breath of the Wild Savage Wind" (botwsw.apworld, github.com/Boi-027/BOTWArchipelago).
+# Its logic is built in Python at generation time: Archipelago generates the seed and
+# Synchro hosts it. The Archipelago client is built into the game.
+name: "The Legend of Zelda: Breath of the Wild"
+version: "0.8.1"
+game_id: "breath-of-the-wild"
+platform: native
+archipelago_compatible: true
+archipelago_name: "Breath of the Wild Savage Wind"
+generator: archipelago
+notes: "Savage Wind 0.7.0-beta.1+ (recompilation PC) avec ton dump Switch 1.9.0. botwsw.apworld dans custom_worlds d'Archipelago (0.6.8+)."
+
+archipelago_options: {}

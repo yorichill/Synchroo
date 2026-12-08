@@ -87,3 +87,17 @@ synchro-server AP_<seed>.zip --export multidata.json
 the Rust reader gives byte-identical JSON on a Hollow Knight + Elden Ring seed
 (203 + 1894 locations), and `tests/archipelago.rs` checks it against a small fixture.
 Set `SYNCHRO_ARCHIPELAGO_DIR` to run the live Hollow Knight + Elden Ring generation test.
+
+Games generated this way today:
+
+| Game | Archipelago world | Played on | Generation needs |
+|---|---|---|---|
+| Elden Ring | `eldenring.apworld` (community) | PC, offline | the apworld in `custom_worlds` |
+| Breath of the Wild | `botwsw.apworld` ([BOTWArchipelago](https://github.com/Boi-027/BOTWArchipelago)) | Savage Wind recompilation, own Switch 1.9.0 dump | the apworld in `custom_worlds` |
+| Ocarina of Time | built into Archipelago | BizHawk + BizHawk Client | the player's own NTSC 1.0 ROM in the Archipelago folder |
+
+Per-player patch files in Archipelago's output (`.apz5` for Ocarina of Time) are
+extracted to `<session>/archipelago/patches/`. Checked: a Hollow Knight + Elden Ring
++ Breath of the Wild seed (203 + 2093 + 2635 locations) hosted by synchro-server, with
+an item sent from each game to each other game. Ocarina of Time's fill runs with the
+others (`--skip_output`); its output step needs a ROM, which was not available here.

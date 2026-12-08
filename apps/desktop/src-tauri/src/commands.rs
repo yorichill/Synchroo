@@ -17,6 +17,7 @@ const GAME_CONFIGS: &[&str] = &[
     include_str!("../../../../packages/game-configs/ocarina-of-time/config.yml"),
     include_str!("../../../../packages/game-configs/elden-ring/config.yml"),
     include_str!("../../../../packages/game-configs/dragon-age-origins/config.yml"),
+    include_str!("../../../../packages/game-configs/breath-of-the-wild/config.yml"),
 ];
 
 pub fn game_configs() -> Result<Vec<GameConfig>, String> {
@@ -313,7 +314,7 @@ mod tests {
     #[test]
     fn bundled_configs_load() {
         let configs = game_configs().unwrap();
-        assert_eq!(configs.len(), 6);
+        assert_eq!(configs.len(), 7);
         assert!(configs.iter().any(|c| c.game_id == "hollow-knight"));
     }
 }

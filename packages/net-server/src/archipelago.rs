@@ -20,6 +20,9 @@ pub struct ArchipelagoSeed {
     pub multidata: MultiData,
     /// The spoiler log, when the output was the .zip and it held one.
     pub spoiler: Option<String>,
+    /// Every other file of the .zip: the per-player patches some games need
+    /// (`.apz5` for Ocarina of Time, …), by file name.
+    pub player_files: Vec<(String, Vec<u8>)>,
 }
 
 /// Read an Archipelago output: the .zip or the bare `.archipelago` bytes.
@@ -28,6 +31,7 @@ pub fn read_output(bytes: &[u8]) -> Result<ArchipelagoSeed, String> {
         let mut zip = zip::ZipArchive::new(Cursor::new(bytes)).map_err(|e| e.to_string())?;
         let mut data = None;
         let mut spoiler = None;
+        let mut player_files = Vec::new();
         for i in 0..zip.len() {
             let mut f = zip.by_index(i).map_err(|e| e.to_string())?;
             let name = f.name().to_string();
@@ -39,17 +43,31 @@ pub fn read_output(bytes: &[u8]) -> Result<ArchipelagoSeed, String> {
                 let mut s = String::new();
                 f.read_to_string(&mut s).map_err(|e| e.to_string())?;
                 spoiler = Some(s);
+            } else if !f.is_dir() {
+                // keep only the file name: never write outside the target folder
+                let base = name
+                    .rsplit(['/', '\\'])
+                    .next()
+                    .unwrap_or_default()
+                    .to_string();
+                if !base.is_empty() && base != "." && base != ".." {
+                    let mut buf = Vec::new();
+                    f.read_to_end(&mut buf).map_err(|e| e.to_string())?;
+                    player_files.push((base, buf));
+                }
             }
         }
         let data = data.ok_or("l'archive ne contient pas de fichier .archipelago")?;
         Ok(ArchipelagoSeed {
             multidata: from_archipelago(&data)?,
             spoiler,
+            player_files,
         })
     } else {
         Ok(ArchipelagoSeed {
             multidata: from_archipelago(bytes)?,
             spoiler: None,
+            player_files: Vec::new(),
         })
     }
 }
