@@ -1,0 +1,1283 @@
+//! Room logic: the state of one hosted multiworld and how it reacts to client packets.
+//!
+//! The room is transport-agnostic: each client is a channel that receives lists of
+//! [`ServerPacket`]s. The WebSocket layer lives in `server.rs`.
+
+use crate::multidata::MultiData;
+use crate::protocol::*;
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::path::PathBuf;
+use tokio::sync::mpsc::UnboundedSender;
+
+pub type ClientId = u64;
+pub type Outbox = UnboundedSender<Vec<ServerPacket>>;
+
+const TEAM: u32 = 0;
+const NO_GAME_TAGS: &[&str] = &["HintGame", "Tracker", "TextOnly"];
+
+/// Progress of one slot, persisted across server restarts.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct SlotProgress {
+    pub checked: BTreeSet<i64>,
+    /// Every item this slot received, in order (start inventory first).
+    pub received: Vec<NetworkItem>,
+    pub status: u8,
+    pub hint_points: u32,
+}
+
+/// Everything that changes while a room is played; saved to disk after each change.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct RoomState {
+    pub slots: BTreeMap<u32, SlotProgress>,
+    pub hints: Vec<Hint>,
+    pub data_storage: Map<String, Value>,
+}
+
+/// Read-only summary for the launcher UI.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct RoomSnapshot {
+    pub seed_name: String,
+    pub players: Vec<PlayerSnapshot>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct PlayerSnapshot {
+    pub slot: u32,
+    pub name: String,
+    pub game: String,
+    pub status: u8,
+    pub connected: bool,
+    pub checked: usize,
+    pub total_locations: usize,
+    pub received: usize,
+}
+
+struct Auth {
+    slot: u32,
+    tags: Vec<String>,
+    items_handling: u8,
+    version: NetworkVersion,
+}
+
+struct Client {
+    tx: Outbox,
+    auth: Option<Auth>,
+    notify: HashSet<String>,
+}
+
+pub struct Room {
+    pub multidata: MultiData,
+    state: RoomState,
+    clients: HashMap<ClientId, Client>,
+    next_client: ClientId,
+    save_path: Option<PathBuf>,
+}
+
+impl Room {
+    /// Create a room, resuming from `save_path` when a saved state exists there.
+    pub fn new(multidata: MultiData, save_path: Option<PathBuf>) -> Self {
+        let saved = save_path
+            .as_ref()
+            .and_then(|p| std::fs::read_to_string(p).ok())
+            .and_then(|json| serde_json::from_str::<RoomState>(&json).ok());
+        let mut state = saved.unwrap_or_default();
+        for slot in &multidata.slots {
+            state
+                .slots
+                .entry(slot.slot)
+                .or_insert_with(|| SlotProgress {
+                    received: multidata.start_items(slot.slot),
+                    ..Default::default()
+                });
+        }
+        Self {
+            multidata,
+            state,
+            clients: HashMap::new(),
+            next_client: 1,
+            save_path,
+        }
+    }
+
+    pub fn state(&self) -> &RoomState {
+        &self.state
+    }
+
+    pub fn snapshot(&self) -> RoomSnapshot {
+        let connected: HashSet<u32> = self
+            .clients
+            .values()
+            .filter_map(|c| c.auth.as_ref().map(|a| a.slot))
+            .collect();
+        RoomSnapshot {
+            seed_name: self.multidata.seed_name.clone(),
+            players: self
+                .multidata
+                .slots
+                .iter()
+                .map(|s| {
+                    let p = &self.state.slots[&s.slot];
+                    PlayerSnapshot {
+                        slot: s.slot,
+                        name: s.name.clone(),
+                        game: s.game.clone(),
+                        status: p.status,
+                        connected: connected.contains(&s.slot),
+                        checked: p.checked.len(),
+                        total_locations: self
+                            .multidata
+                            .locations
+                            .get(&s.slot)
+                            .map_or(0, |l| l.len()),
+                        received: p.received.len(),
+                    }
+                })
+                .collect(),
+        }
+    }
+
+    // ── Connection lifecycle ─────────────────────────────────────────────────
+
+    /// Register a new connection and greet it with `RoomInfo`.
+    pub fn add_client(&mut self, tx: Outbox) -> ClientId {
+        let id = self.next_client;
+        self.next_client += 1;
+        let _ = tx.send(vec![ServerPacket::RoomInfo(self.room_info())]);
+        self.clients.insert(
+            id,
+            Client {
+                tx,
+                auth: None,
+                notify: HashSet::new(),
+            },
+        );
+        id
+    }
+
+    pub fn remove_client(&mut self, id: ClientId) {
+        if let Some(Client {
+            auth: Some(auth), ..
+        }) = self.clients.remove(&id)
+        {
+            let slot = self.slot_name(auth.slot);
+            let game = self.slot_game(auth.slot);
+            self.broadcast_text(PrintJson {
+                data: vec![JsonMessagePart::text(format!(
+                    "{slot} (Team #1) playing {game} has left the game. Client({}), {:?}.",
+                    version_string(&auth.version),
+                    auth.tags
+                ))],
+                msg_type: Some("Part".into()),
+                team: Some(TEAM),
+                slot: Some(auth.slot),
+                ..Default::default()
+            });
+        }
+    }
+
+    /// Handle one packet from a client.
+    pub fn handle(&mut self, id: ClientId, packet: ClientPacket) {
+        match packet {
+            ClientPacket::Connect(c) => self.on_connect(id, c),
+            ClientPacket::GetDataPackage(g) => self.on_get_data_package(id, g),
+            other => {
+                let Some(slot) = self.client_slot(id) else {
+                    self.send(
+                        id,
+                        ServerPacket::InvalidPacket(InvalidPacket {
+                            problem: "cmd".into(),
+                            original_cmd: Some(command_name(&other).into()),
+                            text: "Connect first.".into(),
+                        }),
+                    );
+                    return;
+                };
+                match other {
+                    ClientPacket::ConnectUpdate(u) => self.on_connect_update(id, u),
+                    ClientPacket::Sync => self.on_sync(id, slot),
+                    ClientPacket::LocationChecks(c) => self.register_checks(slot, &c.locations),
+                    ClientPacket::LocationScouts(s) => self.on_scouts(id, slot, s),
+                    ClientPacket::CreateHints(h) => self.on_create_hints(id, slot, h),
+                    ClientPacket::StatusUpdate(s) => self.on_status(slot, s.status),
+                    ClientPacket::Say(s) => self.on_say(slot, s.text),
+                    ClientPacket::Bounce(b) => self.on_bounce(slot, b),
+                    ClientPacket::Get(g) => self.on_get(id, g),
+                    ClientPacket::Set(s) => self.on_set(id, slot, s),
+                    ClientPacket::SetNotify(n) => {
+                        if let Some(c) = self.clients.get_mut(&id) {
+                            c.notify.extend(n.keys);
+                        }
+                    }
+                    ClientPacket::Connect(_) | ClientPacket::GetDataPackage(_) => unreachable!(),
+                }
+            }
+        }
+    }
+
+    pub fn send_invalid(&mut self, id: ClientId, invalid: InvalidPacket) {
+        self.send(id, ServerPacket::InvalidPacket(invalid));
+    }
+
+    // ── Handshake ────────────────────────────────────────────────────────────
+
+    fn room_info(&self) -> RoomInfo {
+        let o = &self.multidata.options;
+        RoomInfo {
+            version: NetworkVersion::default(),
+            generator_version: NetworkVersion::default(),
+            tags: vec!["Synchro".into()],
+            password: o.password.is_some(),
+            permissions: BTreeMap::from([
+                ("release".into(), o.release),
+                ("collect".into(), o.collect),
+                ("remaining".into(), o.remaining),
+            ]),
+            hint_cost: o.hint_cost,
+            location_check_points: o.location_check_points,
+            games: self.multidata.games(),
+            datapackage_checksums: self
+                .multidata
+                .datapackage
+                .iter()
+                .map(|(g, d)| (g.clone(), d.checksum.clone()))
+                .collect(),
+            seed_name: self.multidata.seed_name.clone(),
+            time: now(),
+        }
+    }
+
+    fn on_connect(&mut self, id: ClientId, c: Connect) {
+        let mut errors = vec![];
+        if let Some(pw) = &self.multidata.options.password {
+            if c.password.as_deref() != Some(pw.as_str()) {
+                errors.push("InvalidPassword");
+            }
+        }
+        let slot = self.multidata.slot_by_name(&c.name).cloned();
+        match &slot {
+            None => errors.push("InvalidSlot"),
+            Some(s) => {
+                let no_game = c.tags.iter().any(|t| NO_GAME_TAGS.contains(&t.as_str()));
+                if !no_game && c.game.as_deref() != Some(s.game.as_str()) {
+                    errors.push("InvalidGame");
+                }
+            }
+        }
+        if c.items_handling > 0b111 {
+            errors.push("InvalidItemsHandling");
+        }
+        let (Some(slot), true) = (slot, errors.is_empty()) else {
+            self.send(
+                id,
+                ServerPacket::ConnectionRefused(ConnectionRefused {
+                    errors: errors.into_iter().map(String::from).collect(),
+                }),
+            );
+            return;
+        };
+
+        let players = self.players();
+        let slot_info = self
+            .multidata
+            .slots
+            .iter()
+            .map(|s| {
+                (
+                    s.slot.to_string(),
+                    NetworkSlot {
+                        name: s.name.clone(),
+                        game: s.game.clone(),
+                        slot_type: 1,
+                        group_members: vec![],
+                        class: ClassTag,
+                    },
+                )
+            })
+            .collect();
+        let all_locations: Vec<i64> = self
+            .multidata
+            .locations
+            .get(&slot.slot)
+            .map(|l| l.keys().copied().collect())
+            .unwrap_or_default();
+        let progress = self.state.slots.get_mut(&slot.slot).expect("slot state");
+        if progress.status < client_status::CONNECTED {
+            progress.status = client_status::CONNECTED;
+        }
+        let checked: Vec<i64> = progress.checked.iter().copied().collect();
+        let missing = all_locations
+            .into_iter()
+            .filter(|l| !progress.checked.contains(l))
+            .collect();
+        let connected = Connected {
+            team: TEAM,
+            slot: slot.slot,
+            players,
+            missing_locations: missing,
+            checked_locations: checked,
+            slot_data: c.slot_data.then(|| slot.slot_data.clone()),
+            slot_info,
+            hint_points: progress.hint_points,
+        };
+        let items = visible_items(&progress.received, slot.slot, c.items_handling);
+        let mut out = vec![ServerPacket::Connected(connected)];
+        if !items.is_empty() {
+            out.push(ServerPacket::ReceivedItems(ReceivedItems {
+                index: 0,
+                items,
+            }));
+        }
+        if let Some(client) = self.clients.get_mut(&id) {
+            client.auth = Some(Auth {
+                slot: slot.slot,
+                tags: c.tags.clone(),
+                items_handling: c.items_handling,
+                version: c.version.clone(),
+            });
+            let _ = client.tx.send(out);
+        }
+        self.broadcast_text(PrintJson {
+            data: vec![JsonMessagePart::text(format!(
+                "{} (Team #1) playing {} has joined. Client({}), {:?}.",
+                slot.name,
+                slot.game,
+                version_string(&c.version),
+                c.tags
+            ))],
+            msg_type: Some("Join".into()),
+            team: Some(TEAM),
+            slot: Some(slot.slot),
+            tags: Some(c.tags),
+            ..Default::default()
+        });
+        self.notify_key(&format!("_read_client_status_{TEAM}_{}", slot.slot), None);
+        self.save();
+    }
+
+    fn on_connect_update(&mut self, id: ClientId, u: ConnectUpdate) {
+        if let Some(auth) = self.clients.get_mut(&id).and_then(|c| c.auth.as_mut()) {
+            if let Some(h) = u.items_handling {
+                auth.items_handling = h;
+            }
+            if let Some(tags) = u.tags {
+                auth.tags = tags;
+            }
+        }
+    }
+
+    fn on_get_data_package(&mut self, id: ClientId, g: GetDataPackage) {
+        let games = self
+            .multidata
+            .datapackage
+            .iter()
+            .filter(|(name, _)| g.games.as_ref().is_none_or(|wanted| wanted.contains(name)))
+            .map(|(n, d)| (n.clone(), d.clone()))
+            .collect();
+        self.send(
+            id,
+            ServerPacket::DataPackage(DataPackage {
+                data: DataPackageObject { games },
+            }),
+        );
+    }
+
+    fn on_sync(&mut self, id: ClientId, slot: u32) {
+        let handling = self.client_handling(id);
+        let items = visible_items(&self.state.slots[&slot].received, slot, handling);
+        self.send(
+            id,
+            ServerPacket::ReceivedItems(ReceivedItems { index: 0, items }),
+        );
+    }
+
+    // ── Gameplay ─────────────────────────────────────────────────────────────
+
+    /// Mark locations of `finder` as checked and deliver their items.
+    pub fn register_checks(&mut self, finder: u32, locations: &[i64]) {
+        let Some(placements) = self.multidata.locations.get(&finder) else {
+            return;
+        };
+        let progress = self.state.slots.get_mut(&finder).expect("slot state");
+        let mut new_checks = vec![];
+        for loc in locations {
+            if placements.contains_key(loc) && progress.checked.insert(*loc) {
+                new_checks.push(*loc);
+            }
+        }
+        if new_checks.is_empty() {
+            return;
+        }
+        progress.hint_points +=
+            self.multidata.options.location_check_points * new_checks.len() as u32;
+        let hint_points = progress.hint_points;
+
+        let mut per_receiver: BTreeMap<u32, Vec<NetworkItem>> = BTreeMap::new();
+        let mut messages = vec![];
+        for loc in &new_checks {
+            let p = placements[loc];
+            let item = NetworkItem {
+                item: p.item,
+                location: *loc,
+                player: finder,
+                flags: p.flags,
+                class: ClassTag,
+            };
+            per_receiver.entry(p.player).or_default().push(item);
+            messages.push(item_send_message(finder, p.player, item));
+        }
+        let mut hint_slots = BTreeSet::new();
+        for hint in self.state.hints.iter_mut() {
+            if hint.finding_player == finder && new_checks.contains(&hint.location) && !hint.found {
+                hint.found = true;
+                hint.status = hint_status::FOUND;
+                hint_slots.insert(hint.finding_player);
+                hint_slots.insert(hint.receiving_player);
+            }
+        }
+        for (receiver, items) in per_receiver {
+            self.state
+                .slots
+                .get_mut(&receiver)
+                .expect("slot state")
+                .received
+                .extend(items.iter().copied());
+            self.deliver(receiver, &items);
+        }
+        for m in messages {
+            self.broadcast_text(m);
+        }
+        self.send_to_slot(
+            finder,
+            ServerPacket::RoomUpdate(RoomUpdate {
+                checked_locations: Some(new_checks),
+                hint_points: Some(hint_points),
+                ..Default::default()
+            }),
+        );
+        for s in hint_slots {
+            self.notify_key(&format!("_read_hints_{TEAM}_{s}"), None);
+        }
+        self.save();
+    }
+
+    fn on_status(&mut self, slot: u32, status: u8) {
+        let progress = self.state.slots.get_mut(&slot).expect("slot state");
+        if progress.status == client_status::GOAL {
+            return;
+        }
+        progress.status = status;
+        if status == client_status::GOAL {
+            let name = self.slot_name(slot);
+            self.broadcast_text(PrintJson {
+                data: vec![JsonMessagePart::text(format!(
+                    "{name} (Team #1) has completed their goal."
+                ))],
+                msg_type: Some("Goal".into()),
+                team: Some(TEAM),
+                slot: Some(slot),
+                ..Default::default()
+            });
+            if self.multidata.options.release & 0b100 != 0 {
+                self.release(slot);
+            }
+            if self.multidata.options.collect & 0b100 != 0 {
+                self.collect(slot);
+            }
+        }
+        self.notify_key(&format!("_read_client_status_{TEAM}_{slot}"), None);
+        self.save();
+    }
+
+    /// Send every remaining item of `slot`'s world to its owner.
+    pub fn release(&mut self, slot: u32) {
+        let remaining: Vec<i64> = self
+            .multidata
+            .locations
+            .get(&slot)
+            .map(|l| l.keys().copied().collect())
+            .unwrap_or_default();
+        self.register_checks(slot, &remaining);
+    }
+
+    /// Give `slot` every item of theirs still sitting in other worlds.
+    pub fn collect(&mut self, slot: u32) {
+        let finders: Vec<(u32, Vec<i64>)> = self
+            .multidata
+            .locations
+            .iter()
+            .filter(|(finder, _)| **finder != slot)
+            .map(|(finder, locs)| {
+                let mine = locs
+                    .iter()
+                    .filter(|(_, p)| p.player == slot)
+                    .map(|(l, _)| *l)
+                    .collect();
+                (*finder, mine)
+            })
+            .collect();
+        for (finder, locs) in finders {
+            self.register_checks(finder, &locs);
+        }
+    }
+
+    fn on_say(&mut self, slot: u32, text: String) {
+        let name = self.slot_name(slot);
+        self.broadcast_text(PrintJson {
+            data: vec![JsonMessagePart::text(format!("{name}: {text}"))],
+            msg_type: Some("Chat".into()),
+            team: Some(TEAM),
+            slot: Some(slot),
+            message: Some(text),
+            ..Default::default()
+        });
+    }
+
+    fn on_bounce(&mut self, _slot: u32, b: Bounce) {
+        let packet = ServerPacket::Bounced(Bounced {
+            teams: b.teams.clone(),
+            games: b.games.clone(),
+            slots: b.slots.clone(),
+            tags: b.tags.clone(),
+            operator: b.operator.clone(),
+            data: b.data.clone(),
+        });
+        let targets: Vec<ClientId> = self
+            .clients
+            .iter()
+            .filter_map(|(id, c)| {
+                let auth = c.auth.as_ref()?;
+                let game = self.slot_game(auth.slot);
+                bounce_matches(&b, TEAM, &game, auth.slot, &auth.tags).then_some(*id)
+            })
+            .collect();
+        for id in targets {
+            self.send(id, packet.clone());
+        }
+    }
+
+    // ── Hints ────────────────────────────────────────────────────────────────
+
+    fn on_scouts(&mut self, id: ClientId, slot: u32, s: LocationScouts) {
+        let placements = self
+            .multidata
+            .locations
+            .get(&slot)
+            .cloned()
+            .unwrap_or_default();
+        let found: Vec<(i64, crate::multidata::Placement)> = s
+            .locations
+            .iter()
+            .filter_map(|l| placements.get(l).map(|p| (*l, *p)))
+            .collect();
+        let locations = found
+            .iter()
+            .map(|(l, p)| NetworkItem {
+                item: p.item,
+                location: *l,
+                player: p.player,
+                flags: p.flags,
+                class: ClassTag,
+            })
+            .collect();
+        self.send(id, ServerPacket::LocationInfo(LocationInfo { locations }));
+        if s.create_as_hint > 0 {
+            let only_new = s.create_as_hint == 2;
+            self.add_hints(slot, found.iter().map(|(l, _)| *l).collect(), only_new);
+        }
+    }
+
+    fn on_create_hints(&mut self, id: ClientId, slot: u32, h: CreateHints) {
+        let finder = h.player.unwrap_or(slot);
+        let placements = self
+            .multidata
+            .locations
+            .get(&finder)
+            .cloned()
+            .unwrap_or_default();
+        let locations: Vec<i64> = h
+            .locations
+            .iter()
+            .copied()
+            .filter(|l| placements.contains_key(l))
+            .collect();
+        if finder != slot && locations.iter().any(|l| placements[l].player != slot) {
+            self.send_invalid(
+                id,
+                InvalidPacket {
+                    problem: "arguments".into(),
+                    original_cmd: Some("CreateHints".into()),
+                    text: "Can only hint another player's locations holding your items.".into(),
+                },
+            );
+            return;
+        }
+        self.add_hints(finder, locations, false);
+    }
+
+    fn add_hints(&mut self, finder: u32, locations: Vec<i64>, only_broadcast_new: bool) {
+        let placements = self
+            .multidata
+            .locations
+            .get(&finder)
+            .cloned()
+            .unwrap_or_default();
+        let checked = self.state.slots[&finder].checked.clone();
+        let mut touched = BTreeSet::new();
+        let mut to_print = vec![];
+        for loc in locations {
+            let p = placements[&loc];
+            let exists = self
+                .state
+                .hints
+                .iter()
+                .any(|h| h.finding_player == finder && h.location == loc);
+            let found = checked.contains(&loc);
+            let hint = Hint {
+                receiving_player: p.player,
+                finding_player: finder,
+                location: loc,
+                item: p.item,
+                found,
+                entrance: String::new(),
+                item_flags: p.flags,
+                status: if found {
+                    hint_status::FOUND
+                } else if p.flags & ITEM_FLAG_TRAP != 0 {
+                    hint_status::AVOID
+                } else {
+                    hint_status::UNSPECIFIED
+                },
+                class: ClassTag,
+            };
+            if !exists {
+                self.state.hints.push(hint.clone());
+                touched.insert(finder);
+                touched.insert(p.player);
+            }
+            if !exists || !only_broadcast_new {
+                to_print.push(hint);
+            }
+        }
+        for hint in to_print {
+            let msg = hint_message(&hint);
+            self.send_to_slot(hint.receiving_player, msg.clone());
+            if hint.finding_player != hint.receiving_player {
+                self.send_to_slot(hint.finding_player, msg);
+            }
+        }
+        for s in touched {
+            self.notify_key(&format!("_read_hints_{TEAM}_{s}"), None);
+        }
+        self.save();
+    }
+
+    // ── Data storage ─────────────────────────────────────────────────────────
+
+    fn read_key(&self, key: &str) -> Value {
+        if let Some(rest) = key.strip_prefix("_read_") {
+            if let Some(s) = rest.strip_prefix("hints_") {
+                return match parse_team_slot(s) {
+                    Some((TEAM, slot)) => serde_json::to_value(
+                        self.state
+                            .hints
+                            .iter()
+                            .filter(|h| h.receiving_player == slot || h.finding_player == slot)
+                            .collect::<Vec<_>>(),
+                    )
+                    .unwrap_or(Value::Null),
+                    _ => Value::Null,
+                };
+            }
+            if let Some(s) = rest.strip_prefix("client_status_") {
+                return parse_team_slot(s)
+                    .and_then(|(_, slot)| self.state.slots.get(&slot))
+                    .map_or(Value::Null, |p| Value::from(p.status));
+            }
+            if let Some(s) = rest.strip_prefix("slot_data_") {
+                return s
+                    .parse()
+                    .ok()
+                    .and_then(|slot| self.multidata.slot(slot))
+                    .map_or(Value::Null, |s| s.slot_data.clone());
+            }
+            if rest.starts_with("item_name_groups_") || rest.starts_with("location_name_groups_") {
+                return Value::Object(Map::new());
+            }
+            if rest == "race_mode" {
+                return Value::from(0);
+            }
+            return Value::Null;
+        }
+        self.state
+            .data_storage
+            .get(key)
+            .cloned()
+            .unwrap_or(Value::Null)
+    }
+
+    fn on_get(&mut self, id: ClientId, g: Get) {
+        let keys = g
+            .keys
+            .iter()
+            .map(|k| (k.clone(), self.read_key(k)))
+            .collect();
+        self.send(
+            id,
+            ServerPacket::Retrieved(Retrieved {
+                keys,
+                extra: g.extra,
+            }),
+        );
+    }
+
+    fn on_set(&mut self, id: ClientId, slot: u32, s: Set) {
+        if s.key.starts_with("_read") {
+            self.send_invalid(
+                id,
+                InvalidPacket {
+                    problem: "arguments".into(),
+                    original_cmd: Some("Set".into()),
+                    text: "Keys starting with _read cannot be set.".into(),
+                },
+            );
+            return;
+        }
+        let original = self.state.data_storage.get(&s.key).cloned();
+        let mut value = original.clone().unwrap_or_else(|| s.default.clone());
+        for op in &s.operations {
+            match apply_operation(
+                value.clone(),
+                &op.operation,
+                &op.value,
+                original.is_some(),
+                &s.default,
+            ) {
+                Ok(v) => value = v,
+                Err(text) => {
+                    self.send_invalid(
+                        id,
+                        InvalidPacket {
+                            problem: "arguments".into(),
+                            original_cmd: Some("Set".into()),
+                            text,
+                        },
+                    );
+                    return;
+                }
+            }
+        }
+        self.state.data_storage.insert(s.key.clone(), value.clone());
+        let reply = ServerPacket::SetReply(SetReply {
+            key: s.key.clone(),
+            value,
+            original_value: Some(original.unwrap_or(Value::Null)),
+            slot,
+            extra: s.extra,
+        });
+        if s.want_reply {
+            self.send(id, reply.clone());
+        }
+        self.notify_key(&s.key, Some((id, reply, s.want_reply)));
+        self.save();
+    }
+
+    /// Send a `SetReply` for `key` to every client that subscribed to it.
+    fn notify_key(&mut self, key: &str, prepared: Option<(ClientId, ServerPacket, bool)>) {
+        let subscribers: Vec<ClientId> = self
+            .clients
+            .iter()
+            .filter(|(_, c)| c.notify.contains(key))
+            .map(|(id, _)| *id)
+            .collect();
+        if subscribers.is_empty() {
+            return;
+        }
+        let (skip, packet) = match prepared {
+            Some((sender, packet, already_sent)) => (already_sent.then_some(sender), packet),
+            None => (
+                None,
+                ServerPacket::SetReply(SetReply {
+                    key: key.to_string(),
+                    value: self.read_key(key),
+                    original_value: None,
+                    slot: 0,
+                    extra: Map::new(),
+                }),
+            ),
+        };
+        for id in subscribers {
+            if Some(id) != skip {
+                self.send(id, packet.clone());
+            }
+        }
+    }
+
+    // ── Helpers ──────────────────────────────────────────────────────────────
+
+    fn players(&self) -> Vec<NetworkPlayer> {
+        self.multidata
+            .slots
+            .iter()
+            .map(|s| NetworkPlayer {
+                team: TEAM,
+                slot: s.slot,
+                alias: s.name.clone(),
+                name: s.name.clone(),
+                class: ClassTag,
+            })
+            .collect()
+    }
+
+    fn slot_name(&self, slot: u32) -> String {
+        self.multidata
+            .slot(slot)
+            .map(|s| s.name.clone())
+            .unwrap_or_default()
+    }
+
+    fn slot_game(&self, slot: u32) -> String {
+        self.multidata
+            .slot(slot)
+            .map(|s| s.game.clone())
+            .unwrap_or_default()
+    }
+
+    fn client_slot(&self, id: ClientId) -> Option<u32> {
+        self.clients.get(&id)?.auth.as_ref().map(|a| a.slot)
+    }
+
+    fn client_handling(&self, id: ClientId) -> u8 {
+        self.clients
+            .get(&id)
+            .and_then(|c| c.auth.as_ref())
+            .map_or(0, |a| a.items_handling)
+    }
+
+    fn send(&self, id: ClientId, packet: ServerPacket) {
+        if let Some(c) = self.clients.get(&id) {
+            let _ = c.tx.send(vec![packet]);
+        }
+    }
+
+    fn send_to_slot(&self, slot: u32, packet: ServerPacket) {
+        for c in self.clients.values() {
+            if c.auth.as_ref().is_some_and(|a| a.slot == slot) {
+                let _ = c.tx.send(vec![packet.clone()]);
+            }
+        }
+    }
+
+    /// Send a text message to every authenticated client that accepts text.
+    fn broadcast_text(&self, msg: PrintJson) {
+        let packet = ServerPacket::PrintJson(msg);
+        for c in self.clients.values() {
+            if let Some(auth) = &c.auth {
+                if !auth.tags.iter().any(|t| t == "NoText") {
+                    let _ = c.tx.send(vec![packet.clone()]);
+                }
+            }
+        }
+    }
+
+    /// Push newly received `items` to the clients of `receiver`, with the right index.
+    fn deliver(&self, receiver: u32, items: &[NetworkItem]) {
+        let all = &self.state.slots[&receiver].received;
+        for c in self.clients.values() {
+            let Some(auth) = c.auth.as_ref().filter(|a| a.slot == receiver) else {
+                continue;
+            };
+            let new: Vec<NetworkItem> = items
+                .iter()
+                .copied()
+                .filter(|i| is_visible(i, receiver, auth.items_handling))
+                .collect();
+            if new.is_empty() {
+                continue;
+            }
+            let total = visible_items(all, receiver, auth.items_handling).len();
+            let _ = c.tx.send(vec![ServerPacket::ReceivedItems(ReceivedItems {
+                index: total - new.len(),
+                items: new,
+            })]);
+        }
+    }
+
+    fn save(&self) {
+        let Some(path) = &self.save_path else { return };
+        match serde_json::to_string(&self.state) {
+            Ok(json) => {
+                let tmp = path.with_extension("tmp");
+                if let Err(e) = std::fs::write(&tmp, json).and_then(|_| std::fs::rename(&tmp, path))
+                {
+                    tracing::error!("could not save room state to {}: {e}", path.display());
+                }
+            }
+            Err(e) => tracing::error!("could not serialize room state: {e}"),
+        }
+    }
+}
+
+/// Whether a client with `handling` flags gets `item` over the network.
+fn is_visible(item: &NetworkItem, slot: u32, handling: u8) -> bool {
+    if handling & ITEMS_HANDLING_REMOTE == 0 {
+        return false;
+    }
+    if item.location == LOCATION_SERVER && item.player == 0 {
+        return handling & ITEMS_HANDLING_START_INV != 0;
+    }
+    if item.player == slot {
+        return handling & ITEMS_HANDLING_OWN_WORLD != 0;
+    }
+    true
+}
+
+fn visible_items(received: &[NetworkItem], slot: u32, handling: u8) -> Vec<NetworkItem> {
+    received
+        .iter()
+        .copied()
+        .filter(|i| is_visible(i, slot, handling))
+        .collect()
+}
+
+fn item_send_message(finder: u32, receiver: u32, item: NetworkItem) -> PrintJson {
+    let data = if finder == receiver {
+        vec![
+            JsonMessagePart::player_id(finder),
+            JsonMessagePart::text(" found their "),
+            JsonMessagePart::item_id(item.item, item.flags, receiver),
+            JsonMessagePart::text(" ("),
+            JsonMessagePart::location_id(item.location, finder),
+            JsonMessagePart::text(")"),
+        ]
+    } else {
+        vec![
+            JsonMessagePart::player_id(finder),
+            JsonMessagePart::text(" sent "),
+            JsonMessagePart::item_id(item.item, item.flags, receiver),
+            JsonMessagePart::text(" to "),
+            JsonMessagePart::player_id(receiver),
+            JsonMessagePart::text(" ("),
+            JsonMessagePart::location_id(item.location, finder),
+            JsonMessagePart::text(")"),
+        ]
+    };
+    PrintJson {
+        data,
+        msg_type: Some("ItemSend".into()),
+        receiving: Some(receiver),
+        item: Some(item),
+        ..Default::default()
+    }
+}
+
+fn hint_message(h: &Hint) -> ServerPacket {
+    ServerPacket::PrintJson(PrintJson {
+        data: vec![
+            JsonMessagePart::text("[Hint]: "),
+            JsonMessagePart::player_id(h.receiving_player),
+            JsonMessagePart::text("'s "),
+            JsonMessagePart::item_id(h.item, h.item_flags, h.receiving_player),
+            JsonMessagePart::text(" is at "),
+            JsonMessagePart::location_id(h.location, h.finding_player),
+            JsonMessagePart::text(" in "),
+            JsonMessagePart::player_id(h.finding_player),
+            JsonMessagePart::text(if h.found {
+                "'s World. (found)"
+            } else {
+                "'s World. (not found)"
+            }),
+        ],
+        msg_type: Some("Hint".into()),
+        receiving: Some(h.receiving_player),
+        item: Some(NetworkItem {
+            item: h.item,
+            location: h.location,
+            player: h.finding_player,
+            flags: h.item_flags,
+            class: ClassTag,
+        }),
+        found: Some(h.found),
+        ..Default::default()
+    })
+}
+
+fn bounce_matches(b: &Bounce, team: u32, game: &str, slot: u32, tags: &[String]) -> bool {
+    let teams_ok = b.teams.as_ref().map(|t| t.contains(&team));
+    let games_ok = b.games.as_ref().map(|g| g.iter().any(|x| x == game));
+    let slots_ok = b.slots.as_ref().map(|s| s.contains(&slot));
+    let tags_ok = b.tags.as_ref().map(|t| t.iter().any(|x| tags.contains(x)));
+    match b.operator.as_deref() {
+        Some("and") => [teams_ok, games_ok, slots_ok, tags_ok]
+            .iter()
+            .all(|c| c.unwrap_or(true)),
+        Some("or") => [teams_ok, games_ok, slots_ok, tags_ok]
+            .iter()
+            .any(|c| c.unwrap_or(false)),
+        _ => {
+            teams_ok.unwrap_or(true)
+                && (games_ok.unwrap_or(false)
+                    || slots_ok.unwrap_or(false)
+                    || tags_ok.unwrap_or(false))
+        }
+    }
+}
+
+fn parse_team_slot(s: &str) -> Option<(u32, u32)> {
+    let (team, slot) = s.split_once('_')?;
+    Some((team.parse().ok()?, slot.parse().ok()?))
+}
+
+fn version_string(v: &NetworkVersion) -> String {
+    format!("{}.{}.{}", v.major, v.minor, v.build)
+}
+
+fn now() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_secs_f64())
+}
+
+fn command_name(p: &ClientPacket) -> &'static str {
+    match p {
+        ClientPacket::Connect(_) => "Connect",
+        ClientPacket::ConnectUpdate(_) => "ConnectUpdate",
+        ClientPacket::Sync => "Sync",
+        ClientPacket::LocationChecks(_) => "LocationChecks",
+        ClientPacket::LocationScouts(_) => "LocationScouts",
+        ClientPacket::CreateHints(_) => "CreateHints",
+        ClientPacket::StatusUpdate(_) => "StatusUpdate",
+        ClientPacket::Say(_) => "Say",
+        ClientPacket::GetDataPackage(_) => "GetDataPackage",
+        ClientPacket::Bounce(_) => "Bounce",
+        ClientPacket::Get(_) => "Get",
+        ClientPacket::Set(_) => "Set",
+        ClientPacket::SetNotify(_) => "SetNotify",
+    }
+}
+
+/// Apply one data storage operation (see Archipelago's `Set` packet).
+pub fn apply_operation(
+    current: Value,
+    operation: &str,
+    value: &Value,
+    key_exists: bool,
+    default: &Value,
+) -> Result<Value, String> {
+    let bad_msg = format!("operation {operation} cannot apply {value} to {current}");
+    let bad = || bad_msg.clone();
+    Ok(match operation {
+        "replace" => value.clone(),
+        "default" => {
+            if key_exists {
+                current
+            } else {
+                default.clone()
+            }
+        }
+        "add" => match (&current, value) {
+            (Value::Array(a), Value::Array(b)) => {
+                Value::Array(a.iter().chain(b).cloned().collect())
+            }
+            _ => num_op(&current, value, |a, b| a + b, |a, b| a.checked_add(b)).ok_or_else(bad)?,
+        },
+        "mul" => num_op(&current, value, |a, b| a * b, |a, b| a.checked_mul(b)).ok_or_else(bad)?,
+        "pow" => num_op(&current, value, f64::powf, |a, b| {
+            u32::try_from(b).ok().and_then(|b| a.checked_pow(b))
+        })
+        .ok_or_else(bad)?,
+        "mod" => num_op(
+            &current,
+            value,
+            |a, b| a.rem_euclid(b),
+            |a, b| a.checked_rem_euclid(b),
+        )
+        .ok_or_else(bad)?,
+        "max" => num_op(&current, value, f64::max, |a, b| Some(a.max(b))).ok_or_else(bad)?,
+        "min" => num_op(&current, value, f64::min, |a, b| Some(a.min(b))).ok_or_else(bad)?,
+        "floor" => current
+            .as_f64()
+            .map(|f| Value::from(f.floor() as i64))
+            .ok_or_else(bad)?,
+        "ceil" => current
+            .as_f64()
+            .map(|f| Value::from(f.ceil() as i64))
+            .ok_or_else(bad)?,
+        "and" | "or" | "xor" | "left_shift" | "right_shift" => {
+            let (a, b) = (
+                current.as_i64().ok_or_else(bad)?,
+                value.as_i64().ok_or_else(bad)?,
+            );
+            Value::from(match operation {
+                "and" => a & b,
+                "or" => a | b,
+                "xor" => a ^ b,
+                "left_shift" => a
+                    .checked_shl(u32::try_from(b).map_err(|_| bad())?)
+                    .ok_or_else(bad)?,
+                _ => a
+                    .checked_shr(u32::try_from(b).map_err(|_| bad())?)
+                    .ok_or_else(bad)?,
+            })
+        }
+        "remove" => match current {
+            Value::Array(mut a) => {
+                if let Some(pos) = a.iter().position(|v| v == value) {
+                    a.remove(pos);
+                }
+                Value::Array(a)
+            }
+            _ => return Err(bad()),
+        },
+        "pop" => match current {
+            Value::Array(mut a) => {
+                let idx = value.as_i64().ok_or_else(bad)?;
+                let idx = if idx < 0 { a.len() as i64 + idx } else { idx };
+                if idx >= 0 && (idx as usize) < a.len() {
+                    a.remove(idx as usize);
+                }
+                Value::Array(a)
+            }
+            Value::Object(mut m) => {
+                m.remove(value.as_str().ok_or_else(bad)?);
+                Value::Object(m)
+            }
+            _ => return Err(bad()),
+        },
+        "update" => match (current, value) {
+            (Value::Array(mut a), Value::Array(b)) => {
+                for v in b {
+                    if !a.contains(v) {
+                        a.push(v.clone());
+                    }
+                }
+                Value::Array(a)
+            }
+            (Value::Object(mut m), Value::Object(b)) => {
+                for (k, v) in b {
+                    m.insert(k.clone(), v.clone());
+                }
+                Value::Object(m)
+            }
+            _ => return Err(format!("operation update cannot apply {value}")),
+        },
+        other => return Err(format!("unknown operation {other}")),
+    })
+}
+
+/// Integer arithmetic when both sides are integers, float otherwise.
+fn num_op(
+    a: &Value,
+    b: &Value,
+    float: impl Fn(f64, f64) -> f64,
+    int: impl Fn(i64, i64) -> Option<i64>,
+) -> Option<Value> {
+    if let (Some(x), Some(y)) = (a.as_i64(), b.as_i64()) {
+        return int(x, y).map(Value::from);
+    }
+    let r = float(a.as_f64()?, b.as_f64()?);
+    serde_json::Number::from_f64(r).map(Value::Number)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn storage_operations() {
+        let d = Value::Null;
+        assert_eq!(
+            apply_operation(json!(5), "add", &json!(3), true, &d).unwrap(),
+            json!(8)
+        );
+        assert_eq!(
+            apply_operation(json!(1.5), "add", &json!(1), true, &d).unwrap(),
+            json!(2.5)
+        );
+        assert_eq!(
+            apply_operation(json!([1]), "add", &json!([2, 3]), true, &d).unwrap(),
+            json!([1, 2, 3])
+        );
+        assert_eq!(
+            apply_operation(json!(5), "max", &json!(9), true, &d).unwrap(),
+            json!(9)
+        );
+        assert_eq!(
+            apply_operation(json!(6), "and", &json!(3), true, &d).unwrap(),
+            json!(2)
+        );
+        assert_eq!(
+            apply_operation(json!(1), "left_shift", &json!(4), true, &d).unwrap(),
+            json!(16)
+        );
+        assert_eq!(
+            apply_operation(json!([1, 2, 1]), "remove", &json!(1), true, &d).unwrap(),
+            json!([2, 1])
+        );
+        assert_eq!(
+            apply_operation(json!({"a": 1}), "update", &json!({"b": 2}), true, &d).unwrap(),
+            json!({"a": 1, "b": 2})
+        );
+        assert_eq!(
+            apply_operation(json!(3), "default", &json!(0), true, &json!(7)).unwrap(),
+            json!(3)
+        );
+        assert_eq!(
+            apply_operation(json!(7), "default", &json!(0), false, &json!(7)).unwrap(),
+            json!(7)
+        );
+        assert!(apply_operation(json!("x"), "mul", &json!(2), true, &d).is_err());
+    }
+
+    #[test]
+    fn items_handling_filters() {
+        let remote = NetworkItem {
+            item: 1,
+            location: 10,
+            player: 2,
+            flags: 0,
+            class: ClassTag,
+        };
+        let own = NetworkItem {
+            item: 1,
+            location: 10,
+            player: 1,
+            flags: 0,
+            class: ClassTag,
+        };
+        let start = NetworkItem {
+            item: 1,
+            location: LOCATION_SERVER,
+            player: 0,
+            flags: 0,
+            class: ClassTag,
+        };
+        assert!(is_visible(&remote, 1, 0b001));
+        assert!(!is_visible(&own, 1, 0b001));
+        assert!(is_visible(&own, 1, 0b011));
+        assert!(!is_visible(&start, 1, 0b011));
+        assert!(is_visible(&start, 1, 0b101));
+        assert!(!is_visible(&remote, 1, 0b000));
+    }
+
+    #[test]
+    fn bounce_operators() {
+        let tags = vec!["DeathLink".to_string()];
+        let deathlink = Bounce {
+            tags: Some(vec!["DeathLink".into()]),
+            ..Default::default()
+        };
+        assert!(bounce_matches(&deathlink, 0, "Hollow Knight", 1, &tags));
+        assert!(!bounce_matches(&deathlink, 0, "Hollow Knight", 1, &[]));
+        let and = Bounce {
+            games: Some(vec!["Hollow Knight".into()]),
+            slots: Some(vec![2]),
+            operator: Some("and".into()),
+            ..Default::default()
+        };
+        assert!(!bounce_matches(&and, 0, "Hollow Knight", 1, &tags));
+        assert!(bounce_matches(&and, 0, "Hollow Knight", 2, &tags));
+    }
+}

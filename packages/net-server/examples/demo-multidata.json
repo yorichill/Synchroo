@@ -1,0 +1,73 @@
+{
+  "seed_name": "demo",
+  "slots": [
+    {
+      "slot": 1,
+      "name": "Alice",
+      "game": "Hollow Knight",
+      "slot_data": {
+        "seed": 42
+      }
+    },
+    {
+      "slot": 2,
+      "name": "Bob",
+      "game": "Test Game",
+      "start_inventory": [
+        {
+          "item": 99,
+          "flags": 0
+        }
+      ]
+    }
+  ],
+  "locations": {
+    "1": {
+      "100": {
+        "item": 10,
+        "player": 2,
+        "flags": 1
+      },
+      "101": {
+        "item": 11,
+        "player": 1,
+        "flags": 0
+      },
+      "102": {
+        "item": 12,
+        "player": 2,
+        "flags": 4
+      }
+    },
+    "2": {
+      "200": {
+        "item": 20,
+        "player": 1,
+        "flags": 1
+      }
+    }
+  },
+  "datapackage": {
+    "Hollow Knight": {
+      "item_name_to_id": {
+        "Mantis Claw": 11,
+        "Crystal Heart": 20
+      },
+      "location_name_to_id": {
+        "A": 100,
+        "B": 101,
+        "C": 102
+      }
+    },
+    "Test Game": {
+      "item_name_to_id": {
+        "Sword": 10,
+        "Bomb Trap": 12,
+        "Boots": 99
+      },
+      "location_name_to_id": {
+        "Chest": 200
+      }
+    }
+  }
+}
