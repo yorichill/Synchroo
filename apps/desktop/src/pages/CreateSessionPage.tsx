@@ -10,7 +10,7 @@ import {
   Shell,
   Toggle,
 } from "../ui/primitives";
-import { GAMES } from "../data/games";
+import { GAMES, needsArchipelago } from "../data/games";
 import { errorMessage, type SessionInfo } from "../lib/session";
 
 interface Slot {
@@ -19,11 +19,14 @@ interface Slot {
 }
 
 const MAX_SLOTS = 8;
+const AP_DIR_KEY = "synchro.archipelagoDir";
 
 export default function CreateSessionPage() {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [port, setPort] = useState("38281");
   const [password, setPassword] = useState("");
+  const [apDir, setApDir] = useState(() => localStorage.getItem(AP_DIR_KEY) ?? "");
+  const viaArchipelago = needsArchipelago(slots.map((s) => s.game));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ready = slots.length > 0 && slots.every((s) => s.name.trim() && s.game);
@@ -38,8 +41,15 @@ export default function CreateSessionPage() {
     setSubmitting(true);
     setError(null);
     try {
+      if (viaArchipelago) localStorage.setItem(AP_DIR_KEY, apDir);
       const info = await invoke<SessionInfo>("create_session", {
-        config: { slots, port: Number(port), password: password || null, seed: null },
+        config: {
+          slots,
+          port: Number(port),
+          password: password || null,
+          seed: null,
+          archipelago_dir: viaArchipelago && apDir.trim() ? apDir.trim() : null,
+        },
       });
       navigate(`/session/${info.session_id}`);
     } catch (err) {
@@ -123,7 +133,9 @@ export default function CreateSessionPage() {
                       >
                         <option value="">— Choisir un jeu —</option>
                         {Object.entries(GAMES).map(([id, g]) => (
-                          <option key={id} value={id}>{g.name}</option>
+                          <option key={id} value={id}>
+                            {g.name}{g.generator === "archipelago" ? " (via Archipelago)" : ""}
+                          </option>
                         ))}
                       </select>
                       <button
@@ -140,6 +152,36 @@ export default function CreateSessionPage() {
               </Col>
             )}
           </Section>
+
+          {viaArchipelago && (
+            <Section label="Génération par Archipelago">
+              <Card padding={14}>
+                <div style={{ fontSize: 12.5, color: "var(--color-text-muted)", marginBottom: 10, lineHeight: 1.5 }}>
+                  {slots.filter((s) => GAMES[s.game]?.generator === "archipelago")
+                    .map((s) => GAMES[s.game].name)
+                    .filter((n, i, all) => all.indexOf(n) === i)
+                    .join(", ")}{" "}
+                  n'a pas de logique native : toute la seed est générée par ton
+                  installation d'Archipelago (avec le monde du jeu dans son dossier
+                  custom_worlds), puis hébergée par Synchro.
+                </div>
+                <div style={{ fontSize: 11, color: "var(--color-text-muted)", marginBottom: 4 }}>
+                  Dossier d'Archipelago (vide : recherche automatique)
+                </div>
+                <input
+                  placeholder="C:\ProgramData\Archipelago"
+                  value={apDir}
+                  onChange={(e) => setApDir(e.target.value)}
+                  style={{
+                    width: "100%", background: "var(--color-bg)",
+                    border: "1px solid var(--color-border)",
+                    borderRadius: 5, padding: "7px 10px", fontSize: 13,
+                    color: "var(--color-text)", fontFamily: "var(--font-mono)",
+                  }}
+                />
+              </Card>
+            </Section>
+          )}
 
           <Section label="Réseau">
             <Card padding={14}>
