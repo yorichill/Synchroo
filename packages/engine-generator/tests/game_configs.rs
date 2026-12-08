@@ -35,6 +35,11 @@ fn all_game_configs_parse_and_are_consistent() {
             cfg.game_id
         );
 
+        // Configs without a region graph (like the Archipelago import) put everything in reach.
+        if cfg.regions.is_empty() {
+            count += 1;
+            continue;
+        }
         let regions: HashSet<&str> = cfg.regions.iter().map(|r| r.name.as_str()).collect();
         for loc in &cfg.locations {
             assert!(

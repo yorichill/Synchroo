@@ -54,6 +54,10 @@ locations:
   - { id: 76007, name: "Shadow Temple - Boss",            region: "Shadow Temple",  rules: ["Adult && Hookshot && Hover Boots"] }
   - { id: 76008, name: "Spirit Temple - Boss",            region: "Spirit Temple",  rules: ["Mirror Shield"] }
 
+# Logical states, granted as soon as their rules are met
+events:
+  - { name: "Adult", region: "Hyrule Field", rules: ["Master Sword"] }
+
 regions:
   - name: "Menu"
     connects_to:

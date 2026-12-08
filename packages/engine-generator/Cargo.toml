@@ -12,3 +12,8 @@ thiserror = { workspace = true }
 anyhow = { workspace = true }
 tracing = { workspace = true }
 rand = "0.8"
+net-server = { path = "../net-server" }
+
+[[bin]]
+name = "synchro-generate"
+path = "src/main.rs"

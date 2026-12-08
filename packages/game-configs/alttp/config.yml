@@ -26,6 +26,7 @@ items:
   - { id: 73015, name: "Bombos Medallion",   classification: progression }
   - { id: 73016, name: "Ether Medallion",    classification: progression }
   - { id: 73017, name: "Quake Medallion",    classification: progression }
+  - { id: 73018, name: "Hammer",             classification: progression }
   # Useful
   - { id: 73030, name: "Bow",                classification: useful }
   - { id: 73031, name: "Silver Arrows",      classification: useful }
@@ -44,7 +45,7 @@ locations:
   - { id: 74000, name: "Link's House",                region: "Light World", rules: [] }
   - { id: 74001, name: "Hyrule Castle - Chest 1",     region: "Hyrule Castle", rules: [] }
   - { id: 74002, name: "Eastern Palace - Boss",        region: "Eastern Palace", rules: ["Bow"] }
-  - { id: 74003, name: "Desert Palace - Boss",         region: "Desert Palace", rules: ["Book of Mudora && Gloves"] }
+  - { id: 74003, name: "Desert Palace - Boss",         region: "Desert Palace", rules: ["Book of Mudora && Power Glove"] }
   - { id: 74004, name: "Tower of Hera - Boss",         region: "Tower of Hera", rules: ["Moon Pearl && Hookshot"] }
   - { id: 74005, name: "Dark Palace - Boss",           region: "Dark World", rules: ["Moon Pearl && Hammer"] }
   - { id: 74006, name: "Turtle Rock - Boss",           region: "Turtle Rock", rules: ["Moon Pearl && Hookshot && Titan's Mitt && Bombos Medallion"] }
