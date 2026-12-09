@@ -6,6 +6,7 @@ import { type Settings } from "../lib/api";
 import { errorMessage } from "../lib/session";
 import { useSettings } from "../lib/settings";
 import { GAMES } from "../data/games";
+import WorldsPanel from "../components/WorldsPanel";
 
 const SECTIONS = ["Général", "Réseau", "Archipelago", "Overlay OBS", "Jeux ajoutés"] as const;
 type SectionName = (typeof SECTIONS)[number];
@@ -122,6 +123,11 @@ export default function SettingsPage() {
                   style={{ ...inputStyle, width: 300, fontFamily: "var(--font-mono)" }}
                 />
               </SettingRow>
+            </SettingsGroup>
+          )}
+          {active === "Archipelago" && (
+            <SettingsGroup title="Mondes des jeux (.apworld)">
+              <WorldsPanel reloadKey={settings.archipelago_dir} />
             </SettingsGroup>
           )}
 

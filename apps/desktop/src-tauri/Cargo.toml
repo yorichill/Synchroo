@@ -19,6 +19,8 @@ tracing-subscriber = { workspace = true, features = ["env-filter"] }
 net-server = { path = "../../../packages/net-server" }
 engine-generator = { path = "../../../packages/engine-generator" }
 detector = { path = "../../../packages/detector" }
+sha2 = { workspace = true }
+ureq = "2"
 patcher-core = { path = "../../../packages/patcher-core" }
 
 [build-dependencies]

@@ -24,6 +24,9 @@ pub struct GameConfig {
     /// None: the game has none, or its client turns it on itself.
     #[serde(default)]
     pub death_link_option: Option<String>,
+    /// Where to get the game's Archipelago world (`.apworld`), for one-click install.
+    #[serde(default)]
+    pub world: Option<WorldSource>,
     /// Player options written in the Archipelago YAML (`generator: archipelago`).
     #[serde(default)]
     pub archipelago_options: serde_yaml::Value,
@@ -54,6 +57,20 @@ pub struct GameConfig {
     /// Fixed `slot_data` sent to the game client; the generator adds `seed`.
     #[serde(default)]
     pub slot_data: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A downloadable Archipelago world, pinned by its SHA-256.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WorldSource {
+    /// File name in Archipelago's `custom_worlds` folder.
+    pub file: String,
+    pub version: String,
+    /// Direct download (the author's release, or this repository's `worlds/`).
+    pub url: String,
+    pub sha256: String,
+    /// Project page, for setup instructions and the player's mod.
+    pub homepage: String,
+    pub license: String,
 }
 
 /// Which generator a game needs.

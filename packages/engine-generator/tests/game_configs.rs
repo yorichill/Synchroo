@@ -68,3 +68,19 @@ fn all_game_configs_parse_and_are_consistent() {
         "expected at least 6 game configs, found {count}"
     );
 }
+
+#[test]
+fn archipelago_games_have_a_pinned_world() {
+    for game in ["elden-ring", "breath-of-the-wild", "silksong"] {
+        let yaml = std::fs::read_to_string(configs_dir().join(game).join("config.yml")).unwrap();
+        let cfg = GameConfig::from_yaml(&yaml).unwrap();
+        let world = cfg.world.unwrap_or_else(|| panic!("{game}: no world"));
+        assert!(world.file.ends_with(".apworld"), "{game}");
+        assert!(world.url.starts_with("https://"), "{game}");
+        assert_eq!(world.sha256.len(), 64, "{game}");
+        assert!(
+            world.sha256.chars().all(|c| c.is_ascii_hexdigit()),
+            "{game}"
+        );
+    }
+}

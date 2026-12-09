@@ -174,6 +174,52 @@ pub async fn list_games() -> Result<Vec<GameSummary>, String> {
         .collect())
 }
 
+// ── Archipelago worlds ──────────────────────────────────────────────────────
+
+#[tauri::command]
+pub async fn list_worlds(app: tauri::AppHandle) -> Result<crate::worlds::WorldsReport, String> {
+    let settings = Settings::load(&data_dir(&app)?);
+    tokio::task::spawn_blocking(move || crate::worlds::report(&settings))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn install_world(
+    app: tauri::AppHandle,
+    game_id: String,
+) -> Result<crate::worlds::WorldsReport, String> {
+    let settings = Settings::load(&data_dir(&app)?);
+    tokio::task::spawn_blocking(move || {
+        crate::worlds::install_game_world(&settings, &game_id)?;
+        crate::worlds::report(&settings)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Open a project page in the browser (https only).
+#[tauri::command]
+pub async fn open_url(url: String) -> Result<(), String> {
+    if !url.starts_with("https://") || url.contains(['"', '\'', ' ', '\n']) {
+        return Err("Adresse refusée.".into());
+    }
+    let mut cmd = if cfg!(windows) {
+        let mut c = std::process::Command::new("rundll32");
+        c.args(["url.dll,FileProtocolHandler", &url]);
+        c
+    } else {
+        let mut c = std::process::Command::new(if cfg!(target_os = "macos") {
+            "open"
+        } else {
+            "xdg-open"
+        });
+        c.arg(&url);
+        c
+    };
+    cmd.spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
 // ── Network ─────────────────────────────────────────────────────────────────
 
 #[derive(Debug, Serialize)]

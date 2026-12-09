@@ -1,5 +1,6 @@
 mod commands;
 mod settings;
+mod worlds;
 
 use tracing_subscriber::EnvFilter;
 
@@ -28,6 +29,9 @@ pub fn run() {
             commands::resume_session,
             commands::read_spoiler,
             commands::open_session_folder,
+            commands::list_worlds,
+            commands::install_world,
+            commands::open_url,
         ])
         .run(tauri::generate_context!())
         .expect("error running Synchro");

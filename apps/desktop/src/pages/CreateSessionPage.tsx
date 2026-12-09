@@ -12,6 +12,7 @@ import {
   Toggle,
 } from "../ui/primitives";
 import { GAMES, needsArchipelago } from "../data/games";
+import WorldsPanel from "../components/WorldsPanel";
 import { api, parseSeed, randomSeed } from "../lib/api";
 import { errorMessage } from "../lib/session";
 import { useSettings } from "../lib/settings";
@@ -195,6 +196,7 @@ export default function CreateSessionPage() {
                   style={{ ...inputStyle, width: "100%", fontFamily: "var(--font-mono)" }}
                 />
               </Card>
+              <WorldsPanel only={[...new Set(slots.map((s) => s.game))]} onlyProblems reloadKey={settings.archipelago_dir} />
             </Section>
           )}
 

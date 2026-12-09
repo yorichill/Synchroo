@@ -15,3 +15,12 @@ death_link_option: "death_link"
 notes: "Mod Archipelago (BepInEx) via Cogfly ou r2modman, même version que silksong.apworld (0.6.0) dans custom_worlds d'Archipelago 0.6.8+."
 
 archipelago_options: {}
+
+# Installed by Synchro in Archipelago's custom_worlds (Paramètres → Archipelago).
+world:
+  file: "silksong.apworld"
+  version: "0.6.0"
+  url: "https://github.com/Batatvideogames/silksong-archipelago-randomizer/releases/download/v0.6.0/silksong.apworld"
+  sha256: "92b4415f1171a33e26eb4f5dd3dd9cca929618ea943fd9fca34fd10d12ce54ea"
+  homepage: "https://github.com/Batatvideogames/silksong-archipelago-randomizer"
+  license: "MIT (BatAtVideoGames)"

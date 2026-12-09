@@ -64,6 +64,24 @@ export interface PastSession {
   has_patches: boolean;
 }
 
+export type WorldState = "installed" | "other_version" | "missing";
+
+export interface WorldStatus {
+  game_id: string;
+  name: string;
+  file: string;
+  version: string;
+  homepage: string;
+  license: string;
+  state: WorldState;
+}
+
+export interface WorldsReport {
+  /** Archipelago folder in use, or null when none was found. */
+  archipelago_dir: string | null;
+  worlds: WorldStatus[];
+}
+
 export const api = {
   getSettings: () => invoke<Settings>("get_settings"),
   saveSettings: (settings: Settings) => invoke<Settings>("save_settings", { settings }),
@@ -82,6 +100,9 @@ export const api = {
   readSpoiler: (sessionId: string) => invoke<string>("read_spoiler", { sessionId }),
   openSessionFolder: (sessionId: string, patches = false) =>
     invoke<void>("open_session_folder", { sessionId, patches }),
+  listWorlds: () => invoke<WorldsReport>("list_worlds"),
+  installWorld: (gameId: string) => invoke<WorldsReport>("install_world", { gameId }),
+  openUrl: (url: string) => invoke<void>("open_url", { url }),
 };
 
 /** A random seed for a new session (fits in JavaScript numbers and in Rust u64). */

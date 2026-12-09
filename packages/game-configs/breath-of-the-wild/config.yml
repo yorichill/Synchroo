@@ -13,3 +13,12 @@ generator: archipelago
 notes: "Savage Wind 0.7.0-beta.1+ (recompilation PC) avec ton dump Switch 1.9.0. botwsw.apworld dans custom_worlds d'Archipelago (0.6.8+)."
 
 archipelago_options: {}
+
+# Installed by Synchro in Archipelago's custom_worlds (Paramètres → Archipelago).
+world:
+  file: "botwsw.apworld"
+  version: "0.8.1"
+  url: "https://github.com/Boi-027/BOTWArchipelago/releases/download/v0.8.1/botwsw.apworld"
+  sha256: "6b2dc736736768b28b8d40ddca0a65a983c033966f73eccfd3e06c8859b87e61"
+  homepage: "https://github.com/Boi-027/BOTWArchipelago"
+  license: "MIT (Boi-027)"

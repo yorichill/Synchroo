@@ -19,3 +19,12 @@ archipelago_options:
   num_regions: 6
   goal: auto
   goal_great_runes: 4
+
+# Installed by Synchro in Archipelago's custom_worlds (Paramètres → Archipelago).
+world:
+  file: "eldenring.apworld"
+  version: "1.0.2"
+  url: "https://raw.githubusercontent.com/yorichill/Synchroo/398905ec63aff2b6128ae645bcafb1810f3a2060/worlds/elden-ring/eldenring.apworld"
+  sha256: "e29b57b5a4c5939a2d64062c4523c33796bbf0cc858c4d44657b78297255160a"
+  homepage: "https://peliarch.ca/downloads#elden-ring"
+  license: "MIT (Alaric Boone)"
