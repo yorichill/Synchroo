@@ -25,6 +25,12 @@ pub struct SlotProgress {
     pub received: Vec<NetworkItem>,
     pub status: u8,
     pub hint_points: u32,
+    /// When the slot completed its goal (Unix seconds).
+    #[serde(default)]
+    pub goal_time: Option<f64>,
+    /// When the slot last checked a location (Unix seconds).
+    #[serde(default)]
+    pub last_check: Option<f64>,
 }
 
 /// Everything that changes while a room is played; saved to disk after each change.
@@ -33,6 +39,9 @@ pub struct RoomState {
     pub slots: BTreeMap<u32, SlotProgress>,
     pub hints: Vec<Hint>,
     pub data_storage: Map<String, Value>,
+    /// When the room was first opened (Unix seconds), for the session timer.
+    #[serde(default)]
+    pub started_at: Option<f64>,
 }
 
 /// Read-only summary for the launcher UI.
@@ -45,6 +54,21 @@ pub struct RoomSnapshot {
     /// Every hint given so far, with names resolved.
     #[serde(default)]
     pub hints: Vec<HintView>,
+    /// When the session started and the server's clock now (Unix seconds).
+    #[serde(default)]
+    pub started_at: f64,
+    #[serde(default)]
+    pub now: f64,
+}
+
+/// An item a player received, for the overlay.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ReceivedView {
+    pub item: String,
+    /// Player whose world held it; empty for the start inventory.
+    pub from: String,
+    /// Archipelago item flags: 1 progression, 2 useful, 4 trap.
+    pub flags: u8,
 }
 
 /// A hint as the launcher shows it.
@@ -71,6 +95,8 @@ pub struct LogEntry {
 }
 
 const LOG_SIZE: usize = 200;
+/// Received items listed per player in the snapshot.
+const LAST_ITEMS: usize = 6;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct PlayerSnapshot {
@@ -82,6 +108,13 @@ pub struct PlayerSnapshot {
     pub checked: usize,
     pub total_locations: usize,
     pub received: usize,
+    #[serde(default)]
+    pub goal_time: Option<f64>,
+    #[serde(default)]
+    pub last_check: Option<f64>,
+    /// Latest items received, newest first.
+    #[serde(default)]
+    pub last_items: Vec<ReceivedView>,
 }
 
 struct Auth {
@@ -116,6 +149,7 @@ impl Room {
             .and_then(|p| std::fs::read_to_string(p).ok())
             .and_then(|json| serde_json::from_str::<RoomState>(&json).ok());
         let mut state = saved.unwrap_or_default();
+        state.started_at.get_or_insert_with(now);
         for slot in &multidata.slots {
             state
                 .slots
@@ -178,10 +212,33 @@ impl Room {
                             .get(&s.slot)
                             .map_or(0, |l| l.len()),
                         received: p.received.len(),
+                        goal_time: p.goal_time,
+                        last_check: p.last_check,
+                        last_items: p
+                            .received
+                            .iter()
+                            .rev()
+                            .take(LAST_ITEMS)
+                            .map(|i| ReceivedView {
+                                item: self
+                                    .item_names
+                                    .get(&(s.game.clone(), i.item))
+                                    .cloned()
+                                    .unwrap_or_else(|| format!("Objet {}", i.item)),
+                                from: if i.location < 0 {
+                                    String::new()
+                                } else {
+                                    self.slot_name(i.player)
+                                },
+                                flags: i.flags,
+                            })
+                            .collect(),
                     }
                 })
                 .collect(),
             events: self.log.iter().cloned().collect(),
+            started_at: self.state.started_at.unwrap_or_else(now),
+            now: now(),
             hints: self
                 .state
                 .hints
@@ -505,6 +562,7 @@ impl Room {
         if new_checks.is_empty() {
             return;
         }
+        progress.last_check = Some(now());
         progress.hint_points +=
             self.multidata.options.location_check_points * new_checks.len() as u32;
         let hint_points = progress.hint_points;
@@ -565,6 +623,7 @@ impl Room {
         }
         progress.status = status;
         if status == client_status::GOAL {
+            progress.goal_time = Some(now());
             let name = self.slot_name(slot);
             self.broadcast_text(PrintJson {
                 data: vec![JsonMessagePart::text(format!(
@@ -1527,6 +1586,34 @@ fn num_op(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn snapshot_tracks_progress_for_the_overlay() {
+        let data = MultiData::from_json(include_str!("../examples/demo-multidata.json")).unwrap();
+        let mut room = Room::new(data, None);
+        let snap = room.snapshot();
+        assert!(snap.started_at > 0.0 && snap.now >= snap.started_at);
+        let finder = snap.players[0].slot;
+        assert_eq!(snap.players[0].last_check, None);
+
+        let (&loc, placement) = room.multidata.locations[&finder].iter().next().unwrap();
+        let receiver = placement.player;
+        room.register_checks(finder, &[loc]);
+        room.on_status(finder, client_status::GOAL);
+
+        let snap = room.snapshot();
+        let f = snap.players.iter().find(|p| p.slot == finder).unwrap();
+        assert!(f.last_check.is_some());
+        assert!(f.goal_time.is_some());
+        let r = snap.players.iter().find(|p| p.slot == receiver).unwrap();
+        let newest = &r.last_items[0];
+        assert_eq!(newest.from, f.name);
+        assert!(
+            !newest.item.starts_with("Objet "),
+            "item name resolved: {}",
+            newest.item
+        );
+    }
 
     #[test]
     fn storage_operations() {
