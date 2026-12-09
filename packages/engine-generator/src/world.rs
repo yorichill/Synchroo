@@ -173,11 +173,16 @@ impl World {
 
         let mut locations = vec![];
         for l in &config.locations {
+            let rule = compile(&l.rules, &format!("location {}", l.name), &mut lookup)?;
+            // Turned off by the player's options (a check type they don't play).
+            if rule == Compiled::False {
+                continue;
+            }
             locations.push(WorldLocation {
                 id: l.id,
                 name: l.name.clone(),
                 region: region_of(&l.region)?,
-                rule: compile(&l.rules, &format!("location {}", l.name), &mut lookup)?,
+                rule,
             });
         }
         let mut events = vec![];

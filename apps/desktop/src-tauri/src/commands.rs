@@ -352,6 +352,10 @@ fn three() -> u32 {
 pub struct SlotConfig {
     pub name: String,
     pub game: String,
+    /// The player's own game options, like which checks Horizon Zero Dawn counts.
+    /// Only options the game's config declares are kept.
+    #[serde(default)]
+    pub options: BTreeMap<String, serde_json::Value>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -385,8 +389,15 @@ pub async fn create_session(
 fn slot_options(
     config: &GameConfig,
     session: &SessionConfig,
+    slot: &SlotConfig,
 ) -> BTreeMap<String, serde_json::Value> {
-    let mut options = BTreeMap::new();
+    let declared = config.option_defaults();
+    let mut options: BTreeMap<String, serde_json::Value> = slot
+        .options
+        .iter()
+        .filter(|(k, _)| declared.contains_key(*k))
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
     if session.death_link {
         if let Some(name) = &config.death_link_option {
             options.insert(name.clone(), serde_json::Value::Bool(true));
@@ -420,7 +431,7 @@ async fn launch(
             Ok(PlayerSettings {
                 name: s.name.trim().to_string(),
                 game: s.game.clone(),
-                options: slot_options(game, &config),
+                options: slot_options(game, &config, s),
             })
         })
         .collect::<Result<_, String>>()?;
@@ -772,6 +783,7 @@ mod tests {
                 .map(|(name, game)| SlotConfig {
                     name: (*name).into(),
                     game: (*game).into(),
+                    options: BTreeMap::new(),
                 })
                 .collect(),
             port: 0,
@@ -864,6 +876,25 @@ mod tests {
         .err()
         .unwrap();
         assert!(err.contains("nom"));
+    }
+
+    #[test]
+    fn slot_options_keep_only_declared_options() {
+        let configs = game_configs().unwrap();
+        let hzd = configs
+            .iter()
+            .find(|c| c.game_id == "horizon-zero-dawn")
+            .unwrap();
+        let mut session = config(&[("Aloy", "horizon-zero-dawn")]);
+        session.death_link = true;
+        let slot = &mut session.slots[0];
+        slot.options
+            .insert("enemy_checks".into(), serde_json::json!(false));
+        slot.options
+            .insert("not_an_option".into(), serde_json::json!(true));
+        let options = slot_options(hzd, &session, &session.slots[0]);
+        assert_eq!(options.get("enemy_checks"), Some(&serde_json::json!(false)));
+        assert!(!options.contains_key("not_an_option"));
     }
 
     #[tokio::test]

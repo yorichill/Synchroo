@@ -223,7 +223,7 @@ impl Rule {
 }
 
 /// A rule with token names replaced by indices, for fast evaluation.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Compiled {
     True,
     False,
@@ -260,16 +260,30 @@ impl Compiled {
                 Some(i) => Compiled::Has(i, *n),
                 None => return Err(format!("unknown item or event {t:?}")),
             },
-            Rule::All(v) => Compiled::All(
-                v.iter()
+            // An option that is off makes its branch impossible: fold it away, so a
+            // location behind a disabled option compiles to `False` and can be dropped.
+            Rule::All(v) => {
+                let parts = v
+                    .iter()
                     .map(|r| Compiled::compile(r, token, option))
-                    .collect::<Result<_, _>>()?,
-            ),
-            Rule::Any(v) => Compiled::Any(
-                v.iter()
+                    .collect::<Result<Vec<_>, _>>()?;
+                if parts.contains(&Compiled::False) {
+                    Compiled::False
+                } else {
+                    Compiled::All(parts)
+                }
+            }
+            Rule::Any(v) => {
+                let parts = v
+                    .iter()
                     .map(|r| Compiled::compile(r, token, option))
-                    .collect::<Result<_, _>>()?,
-            ),
+                    .collect::<Result<Vec<_>, _>>()?;
+                if !parts.is_empty() && parts.iter().all(|p| *p == Compiled::False) {
+                    Compiled::False
+                } else {
+                    Compiled::Any(parts)
+                }
+            }
         })
     }
 

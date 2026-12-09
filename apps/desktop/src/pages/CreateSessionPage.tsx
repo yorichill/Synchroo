@@ -20,6 +20,20 @@ import { useSettings } from "../lib/settings";
 interface Slot {
   name: string;
   game: string;
+  options: Record<string, boolean>;
+}
+
+/** A game with check types needs at least one of them on. */
+function noChecks(slot: Slot): boolean {
+  return (
+    (GAMES[slot.game]?.toggles ?? []).some((t) => t.key.endsWith("_checks")) &&
+    !Object.entries(slot.options).some(([k, v]) => k.endsWith("_checks") && v)
+  );
+}
+
+/** The game's own on/off options, at their defaults. */
+function defaultOptions(game: string): Record<string, boolean> {
+  return Object.fromEntries((GAMES[game]?.toggles ?? []).map((t) => [t.key, t.default]));
 }
 
 interface Switches {
@@ -109,12 +123,18 @@ export default function CreateSessionPage() {
   const portValid = Number.isInteger(portNumber) && portNumber > 0 && portNumber < 65536;
   const seed = seedText.trim() ? parseSeed(seedText) : null;
   const seedValid = !seedText.trim() || seed !== null;
-  const ready = slots.length > 0 && slots.every((s) => s.name.trim() && s.game) && portValid && seedValid;
+  const ready = slots.length > 0 && slots.every((s) => s.name.trim() && s.game && !noChecks(s)) && portValid && seedValid;
 
-  const addSlot = () => setSlots((s) => (s.length < MAX_SLOTS ? [...s, { name: "", game: "" }] : s));
+  const addSlot = () => setSlots((s) => (s.length < MAX_SLOTS ? [...s, { name: "", game: "", options: {} }] : s));
   const removeSlot = (i: number) => setSlots((s) => s.filter((_, idx) => idx !== i));
-  const updateSlot = (i: number, field: keyof Slot, value: string) =>
-    setSlots((s) => s.map((slot, idx) => (idx === i ? { ...slot, [field]: value } : slot)));
+  const updateSlot = (i: number, field: "name" | "game", value: string) =>
+    setSlots((s) =>
+      s.map((slot, idx) =>
+        idx !== i ? slot : field === "game" ? { ...slot, game: value, options: defaultOptions(value) } : { ...slot, name: value },
+      ),
+    );
+  const setSlotOption = (i: number, key: string, on: boolean) =>
+    setSlots((s) => s.map((slot, idx) => (idx === i ? { ...slot, options: { ...slot.options, [key]: on } } : slot)));
 
   const handleCreate = async () => {
     setSubmitting(true);
@@ -209,6 +229,24 @@ export default function CreateSessionPage() {
                         }}
                       >×</button>
                     </Row>
+                    {(GAMES[slot.game]?.toggles ?? []).length > 0 && (
+                      <div style={{ marginTop: 10, marginLeft: 38, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                        {GAMES[slot.game].toggles!.map((t) => (
+                          <Row key={t.key} gap={10} align="flex-start">
+                            <Toggle on={slot.options[t.key] ?? t.default} onChange={(v) => setSlotOption(i, t.key, v)} />
+                            <div>
+                              <div style={{ fontSize: 12.5, fontWeight: 500 }}>{t.label}</div>
+                              <div style={{ fontSize: 11, color: "var(--color-text-muted)", lineHeight: 1.4, marginTop: 2 }}>{t.help}</div>
+                            </div>
+                          </Row>
+                        ))}
+                        {noChecks(slot) && (
+                          <div style={{ gridColumn: "1 / -1", fontSize: 11.5, color: "var(--color-error)" }}>
+                            Active au moins un type de checks.
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </Card>
                 ))}
               </Col>

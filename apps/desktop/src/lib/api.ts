@@ -8,7 +8,7 @@ export interface ManualGame {
   install_path: string;
 }
 
-export type EmulatorKind = "biz_hawk" | "retro_arch" | "cemu" | "ryujinx" | "dolphin" | "project64" | "pcsx2";
+export type EmulatorKind = "biz_hawk" | "retro_arch" | "cemu" | "ryujinx" | "dolphin" | "project64" | "pcsx2" | "shad_ps4";
 
 export interface Connections {
   steam: boolean;
@@ -59,7 +59,7 @@ export interface DetectedGame {
 
 export interface SessionOptions {
   seed: number | null;
-  slots: { name: string; game: string }[];
+  slots: { name: string; game: string; options?: Record<string, boolean> }[];
   port: number;
   password: string | null;
   archipelago_dir: string | null;

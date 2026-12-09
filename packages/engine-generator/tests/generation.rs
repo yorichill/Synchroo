@@ -213,15 +213,16 @@ fn multidata_is_ready_for_the_server() {
 #[test]
 fn options_change_logic() {
     let mut config = chain();
-    // With Secrets off, Tower Secret can never be reached and the seed is refused.
+    // With Secrets off, Tower Secret is left out of the seed instead of blocking it.
     let mut p = players(&["Alice"]);
     p[0].options
         .insert("Secrets".into(), serde_json::json!(false));
     config.goal = None; // goal = every location reachable
-    let err = Generator::new(1)
+    let r = Generator::new(1)
         .generate(&[config], &p, Default::default())
-        .unwrap_err();
-    assert!(err.contains("Tower Secret"), "{err}");
+        .unwrap();
+    assert!(!r.multidata.locations[&1].contains_key(&303));
+    assert_eq!(r.multidata.locations[&1].len(), 7);
 }
 
 #[test]
@@ -306,30 +307,55 @@ fn hollow_knight_from_archipelago_generates_for_three_players() {
 }
 
 #[test]
-fn horizon_zero_dawn_generates_with_and_without_the_frozen_wilds() {
+fn horizon_zero_dawn_generates_for_every_check_type() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../game-configs");
     let configs = load_configs(&dir).unwrap();
-    for frozen_wilds in [true, false] {
-        let mut options = BTreeMap::new();
-        options.insert("frozen_wilds".to_string(), serde_json::json!(frozen_wilds));
-        let players = vec![
-            PlayerSettings {
-                name: "Aloy".into(),
-                game: "horizon-zero-dawn".into(),
-                options,
-            },
-            PlayerSettings {
-                name: "Knight".into(),
-                game: "hollow-knight".into(),
-                options: BTreeMap::new(),
-            },
-        ];
-        for seed in 1..=5 {
-            let r = Generator::new(seed)
-                .generate(&configs, &players, Default::default())
-                .unwrap_or_else(|e| panic!("frozen_wilds={frozen_wilds} seed={seed}: {e}"));
-            assert_eq!(r.multidata.slots[0].game, "Horizon Zero Dawn");
-            assert!(r.multidata.locations[&1].len() >= 50);
+    // Enemies only, items only, quests only, everything; with and without the DLC.
+    let modes = [
+        (true, false, false),
+        (false, true, false),
+        (false, false, true),
+        (true, true, true),
+    ];
+    for (enemies, collectibles, quests) in modes {
+        for frozen_wilds in [true, false] {
+            let options: BTreeMap<String, serde_json::Value> = [
+                ("enemy_checks", enemies),
+                ("collectible_checks", collectibles),
+                ("quest_checks", quests),
+                ("frozen_wilds", frozen_wilds),
+            ]
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), serde_json::json!(v)))
+            .collect();
+            let players = vec![
+                PlayerSettings {
+                    name: "Aloy".into(),
+                    game: "horizon-zero-dawn".into(),
+                    options,
+                },
+                PlayerSettings {
+                    name: "Knight".into(),
+                    game: "hollow-knight".into(),
+                    options: BTreeMap::new(),
+                },
+            ];
+            for seed in 1..=3 {
+                let r = Generator::new(seed)
+                    .generate(&configs, &players, Default::default())
+                    .unwrap_or_else(|e| {
+                        panic!(
+                            "{enemies}/{collectibles}/{quests} dlc={frozen_wilds} seed={seed}: {e}"
+                        )
+                    });
+                assert_eq!(r.multidata.slots[0].game, "Horizon Zero Dawn");
+                // Checks per type, base game + Frozen Wilds.
+                let dlc = usize::from(frozen_wilds);
+                let expected = usize::from(enemies) * (38 + 6 * dlc)
+                    + usize::from(collectibles) * (103 + 16 * dlc)
+                    + usize::from(quests) * (42 + 19 * dlc);
+                assert_eq!(r.multidata.locations[&1].len(), expected);
+            }
         }
     }
 }

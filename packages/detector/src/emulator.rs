@@ -14,6 +14,7 @@ pub enum EmulatorKind {
     Dolphin,
     Project64,
     Pcsx2,
+    ShadPs4,
 }
 
 pub struct EmulatorInfo {
@@ -75,6 +76,13 @@ pub const EMULATORS: &[EmulatorInfo] = &[
         systems: "PS2",
         exe: "pcsx2-qt.exe",
         folders: &["PCSX2"],
+    },
+    EmulatorInfo {
+        kind: EmulatorKind::ShadPs4,
+        name: "shadPS4",
+        systems: "PS4",
+        exe: "shadPS4.exe",
+        folders: &["shadPS4", "shadps4"],
     },
 ];
 
