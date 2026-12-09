@@ -735,17 +735,19 @@ impl Room {
             self.reply(id, "No item names for your game.");
             return;
         };
-        let wanted = query.to_lowercase();
+        // "mantis claw" finds "Mantis_Claw": case and underscores do not matter
+        let simple = |s: &str| s.replace('_', " ").to_lowercase();
+        let wanted = simple(query);
         let exact: Vec<(&String, &i64)> = names
             .item_name_to_id
             .iter()
-            .filter(|(n, _)| n.to_lowercase() == wanted)
+            .filter(|(n, _)| simple(n) == wanted)
             .collect();
         let matches = if exact.is_empty() {
             names
                 .item_name_to_id
                 .iter()
-                .filter(|(n, _)| n.to_lowercase().contains(&wanted))
+                .filter(|(n, _)| simple(n).contains(&wanted))
                 .collect()
         } else {
             exact
@@ -983,6 +985,14 @@ impl Room {
         }
         for hint in to_print {
             let msg = hint_message(&hint);
+            if let ServerPacket::PrintJson(p) = &msg {
+                // the launcher and the overlay see every hint
+                self.push_log(LogEntry {
+                    time: now(),
+                    kind: "Hint".into(),
+                    text: self.render(p),
+                });
+            }
             self.send_to_slot(hint.receiving_player, msg.clone());
             if hint.finding_player != hint.receiving_player {
                 self.send_to_slot(hint.finding_player, msg);
@@ -1190,17 +1200,20 @@ impl Room {
         }
     }
 
-    /// Send a text message to every authenticated client that accepts text, and log it.
-    fn broadcast_text(&mut self, msg: PrintJson) {
-        let entry = LogEntry {
-            time: now(),
-            kind: msg.msg_type.clone().unwrap_or_default(),
-            text: self.render(&msg),
-        };
+    fn push_log(&mut self, entry: LogEntry) {
         if self.log.len() == LOG_SIZE {
             self.log.pop_front();
         }
         self.log.push_back(entry);
+    }
+
+    /// Send a text message to every authenticated client that accepts text, and log it.
+    fn broadcast_text(&mut self, msg: PrintJson) {
+        self.push_log(LogEntry {
+            time: now(),
+            kind: msg.msg_type.clone().unwrap_or_default(),
+            text: self.render(&msg),
+        });
         let packet = ServerPacket::PrintJson(msg);
         for c in self.clients.values() {
             if let Some(auth) = &c.auth {

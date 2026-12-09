@@ -8,11 +8,14 @@ import HintsPage from "./pages/HintsPage";
 import HistoryPage from "./pages/HistoryPage";
 import OverlayPage from "./pages/OverlayPage";
 import SettingsPage from "./pages/SettingsPage";
+import { useResolvedTheme, useSettings } from "./lib/settings";
 
 export default function App() {
+  const { settings } = useSettings();
+  const theme = useResolvedTheme(settings.theme);
   return (
     <div
-      data-theme="dark"
+      data-theme={theme}
       style={{
         width: "100%",
         height: "100%",

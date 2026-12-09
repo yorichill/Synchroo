@@ -17,14 +17,26 @@ export interface PlayerSnapshot {
   received: number;
 }
 
+export interface HintView {
+  finder: string;
+  receiver: string;
+  item: string;
+  location: string;
+  entrance: string;
+  found: boolean;
+}
+
 export interface SessionState {
   session_id: string;
   port: number;
   dir: string;
+  overlay_url: string | null;
+  has_patches: boolean;
   room: {
     seed_name: string;
     players: PlayerSnapshot[];
     events: LogEntry[];
+    hints: HintView[];
   };
 }
 
@@ -33,6 +45,7 @@ export interface SessionInfo {
   seed: number;
   port: number;
   dir: string;
+  overlay_url: string | null;
 }
 
 export type PlayerStatus = "goal" | "playing" | "connected" | "waiting" | "offline";

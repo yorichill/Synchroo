@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { GAMES, needsArchipelago } from "./games";
+import { GAMES, gameIdOf, needsArchipelago } from "./games";
 
 const CONFIGS_DIR = resolve(__dirname, "../../../../packages/game-configs");
 
@@ -24,5 +24,14 @@ describe("needsArchipelago", () => {
     expect(needsArchipelago(["hollow-knight"])).toBe(false);
     expect(needsArchipelago(["hollow-knight", "elden-ring"])).toBe(true);
     expect(needsArchipelago([])).toBe(false);
+  });
+});
+
+describe("gameIdOf", () => {
+  it("maps Archipelago game names to catalogue ids", () => {
+    expect(gameIdOf("Hollow Knight")).toBe("hollow-knight");
+    expect(gameIdOf("Breath of the Wild Savage Wind")).toBe("breath-of-the-wild");
+    expect(gameIdOf("Ocarina of Time")).toBe("ocarina-of-time");
+    expect(gameIdOf("Unknown Game")).toBe("Unknown Game");
   });
 });

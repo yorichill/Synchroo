@@ -1,5 +1,6 @@
 //! Standalone server: `synchro-server <seed> [--port 38281] [--save state.json] [--export multidata.json]`.
 //!
+//! `--overlay <port>` also serves the OBS overlay on localhost.
 //! `<seed>` is a Synchro `multidata.json` or an Archipelago output (`AP_<seed>.zip`
 //! or `.archipelago`). `--export` writes the seed as Synchro multidata and exits.
 
@@ -20,10 +21,14 @@ async fn main() -> Result<()> {
     let mut port = 38281u16;
     let mut save = None;
     let mut export = None;
+    let mut overlay_port: Option<u16> = None;
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--port" => port = args.next().context("--port needs a value")?.parse()?,
             "--save" => save = Some(PathBuf::from(args.next().context("--save needs a value")?)),
+            "--overlay" => {
+                overlay_port = Some(args.next().context("--overlay needs a port")?.parse()?)
+            }
             "--export" => {
                 export = Some(PathBuf::from(
                     args.next().context("--export needs a value")?,
@@ -32,7 +37,7 @@ async fn main() -> Result<()> {
             "-h" | "--help" => {
                 println!(
                     "usage: synchro-server <multidata.json | AP_<seed>.zip | .archipelago> \
-                     [--port 38281] [--save state.json] [--export multidata.json]"
+                     [--port 38281] [--save state.json] [--overlay 38283] [--export multidata.json]"
                 );
                 return Ok(());
             }
@@ -55,5 +60,11 @@ async fn main() -> Result<()> {
         return Ok(());
     }
     let server = SynchroServer::bind(([0, 0, 0, 0], port).into(), multidata, save).await?;
+    if let Some(p) = overlay_port {
+        let overlay =
+            net_server::overlay::spawn_overlay(([127, 0, 0, 1], p).into(), server.room()).await?;
+        tracing::info!("OBS overlay on http://localhost:{}/", overlay.addr.port());
+        std::mem::forget(overlay); // lives as long as the process
+    }
     server.run().await
 }

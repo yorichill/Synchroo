@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { useNavigate, useParams } from "react-router-dom";
 import { Badge, Btn, Card, Col, EmptyState, Progress, Row, Section, Shell, StatusDot } from "../ui/primitives";
-import { GAMES } from "../data/games";
+import { GAMES, gameIdOf } from "../data/games";
+import { api, shareAddress } from "../lib/api";
 import {
   errorMessage,
   formatTime,
@@ -20,11 +20,17 @@ export default function SessionPage() {
   const [state, setState] = useState<SessionState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
+  const [localIp, setLocalIp] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    api.networkInfo().then((n) => setLocalIp(n.local_ip)).catch(() => undefined);
+  }, []);
 
   // From the sidebar (no id): open the running session if there is one.
   useEffect(() => {
     if (id) return;
-    invoke<string[]>("list_sessions")
+    api.listSessions()
       .then((ids) => ids.length > 0 && navigate(`/session/${ids[0]}`, { replace: true }))
       .catch(() => undefined);
   }, [id, navigate]);
@@ -33,7 +39,7 @@ export default function SessionPage() {
     if (!id) return;
     let cancelled = false;
     const refresh = () =>
-      invoke<SessionState>("get_session_state", { sessionId: id })
+      api.sessionState(id)
         .then((s) => {
           if (!cancelled) {
             setState(s);
@@ -54,10 +60,11 @@ export default function SessionPage() {
       <Shell title="Session active" subtitle="Aucune session en cours" padBody={false}>
         <EmptyState
           title="Pas de session en cours"
-          message="Crée une nouvelle session, ou rejoins-en une avec un code."
+          message="Crée une nouvelle session, relance-en une depuis l'historique, ou rejoins celle d'un ami."
           action={
             <Row gap={8}>
               <Btn variant="primary" size="sm" onClick={() => navigate("/session/new")}>Nouvelle session</Btn>
+              <Btn variant="ghost" size="sm" onClick={() => navigate("/history")}>Historique</Btn>
               <Btn variant="ghost" size="sm" onClick={() => navigate("/session/join")}>Rejoindre</Btn>
             </Row>
           }
@@ -69,7 +76,7 @@ export default function SessionPage() {
   const stop = async () => {
     setStopping(true);
     try {
-      await invoke("stop_server", { sessionId: id });
+      await api.stopServer(id);
       navigate("/session");
     } catch (e) {
       setError(errorMessage(e));
@@ -81,6 +88,13 @@ export default function SessionPage() {
   const players = state?.room.players ?? [];
   const events = state?.room.events ?? [];
   const connected = players.filter((p) => p.connected).length;
+  const hints = state?.room.hints ?? [];
+  const address = state ? shareAddress(localIp, state.port) : "";
+  const copy = (text: string) => {
+    navigator.clipboard?.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
 
   return (
     <Shell
@@ -98,12 +112,8 @@ export default function SessionPage() {
             </Row>
           </Badge>
           {state && (
-            <Btn
-              variant="ghost"
-              size="sm"
-              onClick={() => navigator.clipboard?.writeText(`localhost:${state.port}`)}
-            >
-              Copier l'adresse
+            <Btn variant="ghost" size="sm" onClick={() => copy(address)}>
+              {copied ? "Copié ✓" : "Copier l'adresse"}
             </Btn>
           )}
           <Btn variant="danger" size="sm" disabled={stopping || !!error} onClick={stop}>
@@ -145,13 +155,48 @@ export default function SessionPage() {
           <Section label="Réseau">
             <Card padding={14}>
               <Col gap={6}>
-                <InfoRow label="Port" value={state ? String(state.port) : "—"} />
+                <InfoRow label="Adresse" value={address || "—"} />
                 <InfoRow label="Seed" value={state?.room.seed_name ?? "—"} />
                 <InfoRow label="Dossier" value={state?.dir ?? "—"} />
               </Col>
               <div style={{ fontSize: 11, color: "var(--color-text-muted)", marginTop: 10, lineHeight: 1.5 }}>
-                Les joueurs se connectent depuis leur client Archipelago avec l'adresse de cette machine et ce port.
+                Les joueurs se connectent depuis le client de leur jeu avec cette adresse
+                (réseau local). Depuis Internet : ton IP publique et ce port, redirigé sur ta box.
               </div>
+              <Row gap={6} style={{ marginTop: 10, flexWrap: "wrap" }}>
+                <Btn variant="ghost" size="sm" onClick={() => api.openSessionFolder(id).catch((e) => setError(errorMessage(e)))}>
+                  Ouvrir le dossier
+                </Btn>
+                {state?.has_patches && (
+                  <Btn variant="ghost" size="sm" onClick={() => api.openSessionFolder(id, true).catch((e) => setError(errorMessage(e)))}>
+                    Patchs à envoyer
+                  </Btn>
+                )}
+                {state?.overlay_url && (
+                  <Btn variant="ghost" size="sm" onClick={() => navigate("/overlay")}>Overlay OBS</Btn>
+                )}
+              </Row>
+            </Card>
+          </Section>
+
+          <Section
+            label={`Indices · ${hints.length}`}
+            action={hints.length > 0 ? <Btn variant="ghost" size="sm" onClick={() => navigate("/hints")}>Tout voir</Btn> : undefined}
+          >
+            <Card padding={12}>
+              {hints.length === 0 ? (
+                <span style={{ fontSize: 12, color: "var(--color-text-muted)" }}>
+                  Aucun indice pour l'instant (les joueurs en demandent avec !hint).
+                </span>
+              ) : (
+                <Col gap={6}>
+                  {hints.slice(-4).reverse().map((h, i) => (
+                    <span key={i} style={{ fontSize: 12, opacity: h.found ? 0.5 : 1 }}>
+                      <b>{h.item}</b> de {h.receiver} : {h.location} ({h.finder})
+                    </span>
+                  ))}
+                </Col>
+              )}
             </Card>
           </Section>
         </Col>
@@ -194,10 +239,4 @@ function InfoRow({ label, value }: { label: string; value: string }) {
       </span>
     </Row>
   );
-}
-
-/** Archipelago game name ("Hollow Knight") → launcher catalogue id ("hollow-knight"). */
-function gameIdOf(apName: string): string {
-  const entry = Object.entries(GAMES).find(([, g]) => g.name === apName);
-  return entry ? entry[0] : apName;
 }

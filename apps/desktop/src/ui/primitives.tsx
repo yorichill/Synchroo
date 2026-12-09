@@ -5,7 +5,6 @@ import {
   HTMLAttributes,
   ReactNode,
   isValidElement,
-  useState,
 } from "react";
 import { GAMES } from "../data/games";
 
@@ -238,22 +237,22 @@ export function Progress({ value, max = 100, color = "var(--color-accent)", heig
   );
 }
 
-export function Toggle({ on: initial = false, onChange }: { on?: boolean; onChange?: (v: boolean) => void }) {
-  const [v, setV] = useState(initial);
-  const toggle = () => {
-    const next = !v;
-    setV(next);
-    onChange?.(next);
-  };
+export function Toggle({ on, onChange, disabled }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
-    <button onClick={toggle} style={{
-      width: 36, height: 20, borderRadius: 999,
-      background: v ? "var(--color-accent)" : "var(--color-border)",
-      border: "none", padding: 0, position: "relative",
-      transition: "background 0.15s",
-    }}>
+    <button
+      role="switch"
+      aria-checked={on}
+      disabled={disabled}
+      onClick={() => onChange(!on)}
+      style={{
+        width: 36, height: 20, borderRadius: 999, flexShrink: 0,
+        background: on ? "var(--color-accent)" : "var(--color-border)",
+        border: "none", padding: 0, position: "relative",
+        transition: "background 0.15s",
+      }}
+    >
       <span style={{
-        position: "absolute", top: 2, left: v ? 18 : 2,
+        position: "absolute", top: 2, left: on ? 18 : 2,
         width: 16, height: 16, borderRadius: "50%",
         background: "#fff", transition: "left 0.15s",
       }} />
@@ -356,5 +355,24 @@ export function SettingRow({ label, sub, children }: { label: string; sub?: stri
       </div>
       <div>{children}</div>
     </Row>
+  );
+}
+
+/** Shared style of text inputs and selects. */
+export const inputStyle: CSSProperties = {
+  background: "var(--color-bg)",
+  border: "1px solid var(--color-border)",
+  borderRadius: 5, padding: "7px 10px",
+  fontSize: 13, color: "var(--color-text)",
+};
+
+/** A short error or success line under a form. */
+export function Notice({ kind = "error", children }: { kind?: "error" | "success" | "info"; children: ReactNode }) {
+  const color = { error: "var(--color-error)", success: "var(--color-success)", info: "var(--color-info)" }[kind];
+  return (
+    <div style={{
+      fontSize: 12.5, color, border: `1px solid ${color}44`, background: `${color}14`,
+      borderRadius: 6, padding: "8px 12px", whiteSpace: "pre-wrap",
+    }}>{children}</div>
   );
 }
