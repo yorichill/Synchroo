@@ -24,6 +24,19 @@ describe("libraryEntries", () => {
     expect(entries.find((e) => e.gameId === "ocarina-of-time")).toMatchObject({ availability: "missing", steamAppId: null });
   });
 
+  it("uses the Steam edition the player owns", () => {
+    const entries = libraryEntries([], {
+      steam_found: true,
+      account: null,
+      accounts: [],
+      games: [
+        { app_id: 2561580, game_id: "horizon-zero-dawn", name: "HZD Remastered", installed: false, in_account: false, install_path: null },
+        { app_id: 1151640, game_id: "horizon-zero-dawn", name: "HZD Complete Edition", installed: false, in_account: true, install_path: null },
+      ],
+    });
+    expect(entries.find((e) => e.gameId === "horizon-zero-dawn")).toMatchObject({ availability: "in_account", steamAppId: 1151640 });
+  });
+
   it("works without Steam", () => {
     expect(libraryEntries([], null).every((e) => e.availability === "missing")).toBe(true);
   });

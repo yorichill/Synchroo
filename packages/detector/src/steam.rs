@@ -13,6 +13,12 @@ pub const SYNCHRO_STEAM_GAMES: &[(u32, &str, &str)] = &[
     (367520, "hollow-knight", "Hollow Knight"),
     (1030300, "silksong", "Hollow Knight: Silksong"),
     (1245620, "elden-ring", "Elden Ring"),
+    (2561580, "horizon-zero-dawn", "Horizon Zero Dawn Remastered"),
+    (
+        1151640,
+        "horizon-zero-dawn",
+        "Horizon Zero Dawn Complete Edition",
+    ),
 ];
 
 /// SteamID64 of account 0; account id = SteamID64 - this.

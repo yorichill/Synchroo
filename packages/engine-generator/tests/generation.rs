@@ -304,3 +304,32 @@ fn hollow_knight_from_archipelago_generates_for_three_players() {
     }
     assert!(!data.slots[0].start_inventory.is_empty());
 }
+
+#[test]
+fn horizon_zero_dawn_generates_with_and_without_the_frozen_wilds() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../game-configs");
+    let configs = load_configs(&dir).unwrap();
+    for frozen_wilds in [true, false] {
+        let mut options = BTreeMap::new();
+        options.insert("frozen_wilds".to_string(), serde_json::json!(frozen_wilds));
+        let players = vec![
+            PlayerSettings {
+                name: "Aloy".into(),
+                game: "horizon-zero-dawn".into(),
+                options,
+            },
+            PlayerSettings {
+                name: "Knight".into(),
+                game: "hollow-knight".into(),
+                options: BTreeMap::new(),
+            },
+        ];
+        for seed in 1..=5 {
+            let r = Generator::new(seed)
+                .generate(&configs, &players, Default::default())
+                .unwrap_or_else(|e| panic!("frozen_wilds={frozen_wilds} seed={seed}: {e}"));
+            assert_eq!(r.multidata.slots[0].game, "Horizon Zero Dawn");
+            assert!(r.multidata.locations[&1].len() >= 50);
+        }
+    }
+}

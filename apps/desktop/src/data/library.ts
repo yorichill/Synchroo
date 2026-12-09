@@ -26,7 +26,10 @@ export function libraryEntries(detected: DetectedGame[], steam: SteamStatus | nu
   return Object.keys(GAMES)
     .map((gameId) => {
       const found = detected.filter((d) => d.game_id === gameId);
-      const steamGame = steam?.games.find((g) => g.game_id === gameId) ?? null;
+      // A game sold twice on Steam (Complete Edition, Remastered): prefer the copy installed, then owned.
+      const rank = (g: { installed: boolean; in_account: boolean }) => (g.installed ? 2 : g.in_account ? 1 : 0);
+      const steamGame =
+        steam?.games.filter((g) => g.game_id === gameId).sort((a, b) => rank(b) - rank(a))[0] ?? null;
       const availability: Availability =
         found.length > 0 ? "ready" : steamGame?.in_account ? "in_account" : "missing";
       return { gameId, availability, found, steamAppId: steamGame?.app_id ?? null };

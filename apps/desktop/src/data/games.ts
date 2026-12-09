@@ -22,6 +22,7 @@ export const GAMES: Record<string, GameMeta> = {
   "ocarina-of-time":    { name: "Ocarina of Time",     short: "OoT",   platform: "N64 (BizHawk)", coverA: "#3a2a1a", coverB: "#2a1a0a", generator: "archipelago" },
   "breath-of-the-wild": { name: "Breath of the Wild",  apName: "Breath of the Wild Savage Wind",  short: "BotW",  platform: "PC (Savage Wind)", coverA: "#1a3a3a", coverB: "#0a2a2a", generator: "archipelago" },
   "elden-ring":         { name: "Elden Ring",          short: "ER",    platform: "Steam",     coverA: "#3a3a1a", coverB: "#2a1a0a", generator: "archipelago" },
+  "horizon-zero-dawn":  { name: "Horizon Zero Dawn",   short: "HZD",   platform: "Steam",     coverA: "#4a2a1a", coverB: "#1a2a3a" },
   "dragon-age-origins": { name: "Dragon Age: Origins", short: "DA:O",  platform: "PC natif",  coverA: "#3a1a1a", coverB: "#1a0a0a" },
 };
 

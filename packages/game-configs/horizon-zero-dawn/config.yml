@@ -1,0 +1,175 @@
+name: "Horizon Zero Dawn"
+version: "0.1.0"
+game_id: "horizon-zero-dawn"
+platform: steam
+archipelago_compatible: false
+notes: >-
+  Synchro's own world (no Archipelago world exists for this game). Logic and seeds
+  work today; playing needs a game-side client mod that does not exist yet
+  (see docs/horizon-zero-dawn.md). Targets the Complete Edition and Remastered on PC.
+
+# Progression: the tools, overrides and permissions that open the map.
+items:
+  - { id: 79000, name: "Nora Brave",                   classification: progression }
+  - { id: 79001, name: "Carja Writ",                   classification: progression }
+  - { id: 79002, name: "Banuk Totem",                  classification: progression }
+  - { id: 79003, name: "Ropecaster",                   classification: progression }
+  - { id: 79004, name: "Tripcaster",                   classification: progression }
+  - { id: 79005, name: "Blast Sling",                  classification: progression }
+  - { id: 79006, name: "Tearblaster",                  classification: progression }
+  - { id: 79007, name: "Sharpshot Bow",                classification: progression }
+  - { id: 79008, name: "Override: Cauldron SIGMA",     classification: progression }
+  - { id: 79009, name: "Override: Cauldron RHO",       classification: progression }
+  - { id: 79010, name: "Override: Cauldron ZETA",      classification: progression }
+  - { id: 79011, name: "Override: Cauldron XI",        classification: progression }
+  - { id: 79012, name: "Override: Cauldron EPSILON",   classification: progression }
+  - { id: 79013, name: "Master Override",              classification: progression }
+  - { id: 79014, name: "Power Cell",                   classification: progression, count: 5 }
+  - { id: 79015, name: "Strider Mount",                classification: progression }
+  # Useful
+  - { id: 79030, name: "Shield-Weaver Armor",          classification: useful }
+  - { id: 79031, name: "Fire Arrows",                  classification: progression }
+  - { id: 79032, name: "Freeze Arrows",                classification: progression }
+  - { id: 79033, name: "Shock Arrows",                 classification: progression }
+  - { id: 79034, name: "Rattler",                      classification: useful }
+  - { id: 79035, name: "Silent Strike Sneak Skill",    classification: useful }
+  - { id: 79036, name: "Concentration Skill",          classification: useful }
+  - { id: 79037, name: "Skill Points (3)",             classification: useful, count: 3 }
+  - { id: 79038, name: "Very Rare Modification",       classification: useful, count: 2 }
+  - { id: 79039, name: "Banuk Ice Hunter Outfit",      classification: useful }
+  # Filler
+  - { id: 79060, name: "Metal Shards (250)",           classification: filler }
+  - { id: 79061, name: "Medicine Pouch Refill",        classification: filler }
+  - { id: 79062, name: "Ridge-Wood (10)",              classification: filler }
+  - { id: 79063, name: "Blaze Canister",               classification: filler }
+  - { id: 79064, name: "Herbal Potion",                classification: filler }
+  # Traps
+  - { id: 79090, name: "Corruption Trap",              classification: trap }
+  - { id: 79091, name: "Watcher Ambush",               classification: trap }
+  - { id: 79092, name: "Broken Weapons Trap",          classification: trap }
+
+locations:
+  # The Embrace (start)
+  - { id: 80000, name: "Embrace - Rost's Cache",                    region: "Embrace" }
+  - { id: 80001, name: "Embrace - Ruins Focus",                     region: "Embrace" }
+  - { id: 80002, name: "Embrace - Ruins Power Cell",                region: "Embrace" }
+  - { id: 80003, name: "Embrace - Win the Proving",                 region: "Embrace" }
+  - { id: 80004, name: "Embrace - Mother's Rise Vantage",           region: "Embrace" }
+  # Nora Sacred Lands
+  - { id: 80010, name: "Nora - Mother's Heart Reward",              region: "Nora Lands" }
+  - { id: 80011, name: "Nora - Tallneck Spearshaft",                region: "Nora Lands" }
+  - { id: 80012, name: "Nora - Hunting Grounds Trials",             region: "Nora Lands" }
+  - { id: 80013, name: "Nora - Mother's Crown Power Cell",          region: "Nora Lands", rules: ["Ropecaster || Tripcaster"] }
+  - { id: 80014, name: "Nora - Bandit Camp Devil's Thirst",         region: "Nora Lands" }
+  - { id: 80015, name: "Nora - Corrupted Zone",                     region: "Nora Lands" }
+  - { id: 80016, name: "Nora - Ancient Vessel",                     region: "Nora Lands" }
+  - { id: 80017, name: "Nora - Banuk Figure",                       region: "Nora Lands" }
+  # Cauldron SIGMA
+  - { id: 80020, name: "Cauldron SIGMA - Core",                     region: "Cauldron SIGMA" }
+  - { id: 80021, name: "Cauldron SIGMA - Chest",                    region: "Cauldron SIGMA" }
+  # Carja Sundom
+  - { id: 80030, name: "Sundom - Daytower Reward",                  region: "Sundom" }
+  - { id: 80031, name: "Sundom - Tallneck Rust Wilds",              region: "Sundom" }
+  - { id: 80032, name: "Sundom - Tallneck Sunstone Rock",           region: "Sundom", rules: ["Ropecaster"] }
+  - { id: 80033, name: "Sundom - Hunting Grounds Spearshaft",       region: "Sundom" }
+  - { id: 80034, name: "Sundom - Bandit Camp Free Heap",            region: "Sundom" }
+  - { id: 80035, name: "Sundom - Bandit Camp Hollow Fort",          region: "Sundom", rules: ["Blast Sling || Tearblaster"] }
+  - { id: 80036, name: "Sundom - Metal Flower",                     region: "Sundom" }
+  - { id: 80037, name: "Sundom - Ancient Vessel",                   region: "Sundom" }
+  - { id: 80038, name: "Sundom - Corrupted Zone",                   region: "Sundom", rules: ["Fire Arrows || Shock Arrows || Tearblaster"] }
+  # Meridian
+  - { id: 80040, name: "Meridian - Sun-King's Reward",              region: "Meridian" }
+  - { id: 80041, name: "Meridian - Hunters Lodge Trials",           region: "Meridian", rules: ["Tripcaster && Ropecaster"] }
+  - { id: 80042, name: "Meridian - Merchant Secret",                region: "Meridian" }
+  - { id: 80043, name: "Meridian - Tallneck Lone Light",            region: "Meridian", rules: ["Sharpshot Bow"] }
+  - { id: 80044, name: "Meridian - Vantage",                        region: "Meridian" }
+  # Cauldrons RHO / ZETA / XI
+  - { id: 80050, name: "Cauldron RHO - Core",                       region: "Cauldron RHO" }
+  - { id: 80051, name: "Cauldron RHO - Chest",                      region: "Cauldron RHO" }
+  - { id: 80052, name: "Cauldron ZETA - Core",                      region: "Cauldron ZETA" }
+  - { id: 80053, name: "Cauldron ZETA - Chest",                     region: "Cauldron ZETA" }
+  - { id: 80054, name: "Cauldron XI - Core",                        region: "Cauldron XI" }
+  - { id: 80055, name: "Cauldron XI - Chest",                       region: "Cauldron XI" }
+  # Old World ruins
+  - { id: 80060, name: "Maker's End - Faro's Office",               region: "Maker's End" }
+  - { id: 80061, name: "Maker's End - Power Cell",                  region: "Maker's End" }
+  - { id: 80062, name: "Grave-Hoard - Deathbringer",                region: "Grave-Hoard" }
+  - { id: 80063, name: "Grave-Hoard - Power Cell",                  region: "Grave-Hoard" }
+  - { id: 80064, name: "GAIA Prime - Core Chamber",                 region: "GAIA Prime" }
+  - { id: 80065, name: "GAIA Prime - Power Cell",                   region: "GAIA Prime" }
+  - { id: 80066, name: "Ancient Armory - Shield-Weaver Vault",      region: "Nora Lands", rules: ["Power Cell:5"] }
+  # Sunfall
+  - { id: 80070, name: "Sunfall - Shadow Carja Cache",              region: "Sunfall" }
+  - { id: 80071, name: "Sunfall - Tallneck Ring of Metal",          region: "Sunfall" }
+  - { id: 80072, name: "Sunfall - Bandit Camp Redwash",             region: "Sunfall" }
+  - { id: 80073, name: "Sunfall - Corrupted Zone",                  region: "Sunfall" }
+  # The Frozen Wilds (The Cut)
+  - { id: 80080, name: "The Cut - Banuk Shaman's Reward",           region: "The Cut" }
+  - { id: 80081, name: "The Cut - Tallneck Snowchants",             region: "The Cut", rules: ["Ropecaster"] }
+  - { id: 80082, name: "The Cut - Hunting Grounds",                 region: "The Cut" }
+  - { id: 80083, name: "The Cut - Bluegleam Cache",                 region: "The Cut" }
+  - { id: 80084, name: "Cauldron EPSILON - Core",                   region: "Cauldron EPSILON" }
+  - { id: 80085, name: "Thunder's Drum - Control Tower",            region: "Cauldron EPSILON" }
+  - { id: 80086, name: "Thunder's Drum - Fireclaw",                 region: "Cauldron EPSILON", rules: ["Freeze Arrows || Tearblaster"] }
+
+regions:
+  - name: "Menu"
+    connects_to:
+      - { region: "Embrace" }
+  - name: "Embrace"
+    connects_to:
+      - { region: "Nora Lands", rules: ["Nora Brave"] }
+  - name: "Nora Lands"
+    connects_to:
+      - { region: "Cauldron SIGMA" }
+      - { region: "Sundom", rules: ["Carja Writ"] }
+      - { region: "Maker's End", rules: ["Carja Writ && Tripcaster"] }
+  - name: "Cauldron SIGMA"
+  - name: "Sundom"
+    connects_to:
+      - { region: "Meridian" }
+      - { region: "Cauldron RHO", rules: ["Override: Cauldron SIGMA"] }
+      - { region: "Grave-Hoard", rules: ["Ropecaster"] }
+      - { region: "GAIA Prime", rules: ["Override: Cauldron RHO && Strider Mount"] }
+      - { region: "Sunfall", rules: ["Blast Sling && (Strider Mount || Override: Cauldron RHO)"] }
+      - { region: "The Cut", rules: ["option:frozen_wilds && Banuk Totem"] }
+  - name: "Meridian"
+    connects_to:
+      - { region: "The Spire", rules: ["Master Override && Override: Cauldron XI"] }
+  - name: "Cauldron RHO"
+    connects_to:
+      - { region: "Cauldron ZETA", rules: ["Override: Cauldron RHO"] }
+  - name: "Cauldron ZETA"
+  - name: "Sunfall"
+    connects_to:
+      - { region: "Cauldron XI", rules: ["Override: Cauldron ZETA"] }
+  - name: "Cauldron XI"
+  - name: "Maker's End"
+  - name: "Grave-Hoard"
+  - name: "GAIA Prime"
+  - name: "The Cut"
+    connects_to:
+      - { region: "Cauldron EPSILON", rules: ["Override: Cauldron XI || Override: Cauldron EPSILON"] }
+  - name: "Cauldron EPSILON"
+  - name: "The Spire"
+
+events:
+  - { name: "HADES Defeated", region: "The Spire", rules: ["Blast Sling || Tearblaster || Sharpshot Bow"] }
+goal: "HADES Defeated"
+
+options:
+  frozen_wilds:
+    type: toggle
+    default: true
+  death_link:
+    type: toggle
+    default: false
+  accessibility:
+    type: choice
+    values: [full, minimal, none]
+    default: full
+  progression_balancing:
+    type: range
+    min: 0
+    max: 99
+    default: 50
