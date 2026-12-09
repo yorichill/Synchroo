@@ -317,6 +317,16 @@ pub struct SessionConfig {
     /// Hints cost nothing.
     #[serde(default)]
     pub free_hints: bool,
+    /// Hint price in % of the player's locations (Archipelago's hint_cost);
+    /// None keeps 10, `free_hints` makes it 0.
+    #[serde(default)]
+    pub hint_cost: Option<u32>,
+    /// With DeathLink, only one death in this many is sent to the others.
+    #[serde(default = "one")]
+    pub death_link_amnesty: u32,
+    /// A `!path` hint costs this many normal hints; 0 turns path hints off.
+    #[serde(default = "three")]
+    pub path_hint_cost: u32,
     /// No spoiler log is kept.
     #[serde(default)]
     pub race: bool,
@@ -327,6 +337,12 @@ pub struct SessionConfig {
 
 fn yes() -> bool {
     true
+}
+fn one() -> u32 {
+    1
+}
+fn three() -> u32 {
+    3
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -407,7 +423,13 @@ async fn launch(
         .collect::<Result<_, String>>()?;
     let server_options = ServerOptions {
         password: config.password.clone().filter(|p| !p.is_empty()),
-        hint_cost: if config.free_hints { 0 } else { 10 },
+        hint_cost: if config.free_hints {
+            0
+        } else {
+            config.hint_cost.unwrap_or(10).min(100)
+        },
+        death_link_amnesty: config.death_link_amnesty.clamp(1, 10),
+        path_hint_cost: config.path_hint_cost.min(10),
         release: if config.release_on_goal {
             permission::AUTO
         } else {
@@ -754,6 +776,9 @@ mod tests {
             archipelago_dir: None,
             death_link: false,
             free_hints: false,
+            hint_cost: None,
+            death_link_amnesty: 1,
+            path_hint_cost: 3,
             race: false,
             release_on_goal: true,
         }
@@ -802,6 +827,8 @@ mod tests {
         cfg.free_hints = true;
         cfg.race = true;
         cfg.release_on_goal = false;
+        cfg.death_link_amnesty = 3;
+        cfg.path_hint_cost = 0;
         let (info, running) = launch(cfg, &dir, &settings_without_overlay())
             .await
             .unwrap();
@@ -815,6 +842,9 @@ mod tests {
                 .unwrap();
         assert_eq!(data.options.hint_cost, 0);
         assert_eq!(data.options.release, permission::GOAL);
+        assert_eq!(data.options.death_link_amnesty, 3);
+        assert_eq!(data.options.path_hint_cost, 0);
+        assert!(!data.spheres.is_empty(), "native seeds carry their spheres");
         assert_eq!(data.slots[0].slot_data["options"]["DeathLink"], true);
         running.stop().await;
         let _ = std::fs::remove_dir_all(dir);

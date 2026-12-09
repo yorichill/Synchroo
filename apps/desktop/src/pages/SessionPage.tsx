@@ -142,7 +142,7 @@ export default function SessionPage() {
                       <Row gap={6}>
                         <span style={{ fontSize: 11, color: "var(--color-text-muted)" }}>{STATUS_LABEL[status]}</span>
                         <span style={{ marginLeft: "auto", fontFamily: "var(--font-mono)", fontSize: 11 }}>
-                          {p.checked}/{p.total_locations} · {p.received} reçus
+                          {p.checked}/{p.total_locations} · {p.received} reçus{p.deaths ? ` · 💀 ${p.deaths}` : ""}
                         </span>
                       </Row>
                     </Col>

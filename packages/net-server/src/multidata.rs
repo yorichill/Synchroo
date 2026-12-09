@@ -19,6 +19,10 @@ pub struct MultiData {
     pub locations: BTreeMap<u32, BTreeMap<i64, Placement>>,
     /// Data package per game name.
     pub datapackage: BTreeMap<String, GameData>,
+    /// Locations reachable at each step of a full playthrough (`slot → location ids`),
+    /// sphere 1 first. Used for path hints; empty when the generator gave none.
+    #[serde(default)]
+    pub spheres: Vec<BTreeMap<u32, Vec<i64>>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -36,6 +40,19 @@ pub struct ServerOptions {
     pub collect: u8,
     #[serde(default = "default_remaining")]
     pub remaining: u8,
+    /// DeathLink amnesty: only one death in this many is sent to the others (1 = every death).
+    #[serde(default = "default_one")]
+    pub death_link_amnesty: u32,
+    /// `!path` hints: a path hint costs this many normal hints; 0 turns them off.
+    #[serde(default = "default_path_hint_cost")]
+    pub path_hint_cost: u32,
+}
+
+fn default_one() -> u32 {
+    1
+}
+fn default_path_hint_cost() -> u32 {
+    3
 }
 
 fn default_hint_cost() -> u32 {
@@ -60,6 +77,8 @@ impl Default for ServerOptions {
             release: default_release(),
             collect: default_release(),
             remaining: default_remaining(),
+            death_link_amnesty: default_one(),
+            path_hint_cost: default_path_hint_cost(),
         }
     }
 }

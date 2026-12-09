@@ -19,6 +19,8 @@ const KINDS: { key: string; label: string }[] = [
   { key: "Hint", label: "Indices" },
   { key: "Join", label: "Connexions" },
   { key: "Chat", label: "Chat" },
+  { key: "DeathLink", label: "Morts (DeathLink)" },
+  { key: "TrapLink", label: "Pièges (TrapLink)" },
 ];
 
 export default function OverlayPage() {
@@ -31,7 +33,7 @@ export default function OverlayPage() {
   const [transparent, setTransparent] = useState(false);
   const [scale, setScale] = useState(1);
   const [lines, setLines] = useState(5);
-  const [kinds, setKinds] = useState<string[]>(["ItemSend", "Goal"]);
+  const [kinds, setKinds] = useState<string[]>(["ItemSend", "Goal", "DeathLink"]);
   const [copied, setCopied] = useState(false);
   const { settings } = useSettings();
   const navigate = useNavigate();

@@ -9,7 +9,7 @@
     view=full | players | goals | feed | bar | player   (défaut : full)
     player=Nom      vue d'un joueur (sa progression et ses derniers objets) ; implique view=player
     events=5        nombre de lignes du fil
-    kinds=ItemSend,Goal,Hint,Join,Part,Chat,Countdown   messages gardés dans le fil
+    kinds=ItemSend,Goal,Hint,Join,Part,Chat,Countdown,DeathLink,TrapLink   messages gardés dans le fil
     progression=1   vue joueur : seulement les objets de progression
     timer=0         masque le chrono ; celebrate=0 masque l'annonce d'objectif
     scale=1.2       taille ; accent=7c6af7 couleur ; bg=0 fond transparent
@@ -47,6 +47,8 @@
   .ev { font-size: 11.5px; line-height: 1.35; margin-bottom: 4px; animation: in .4s ease-out; }
   .ev.Goal { color: var(--ok); font-weight: 600; }
   .ev.Hint { color: var(--useful); }
+  .ev.DeathLink { color: var(--trap); font-weight: 600; }
+  .ev.TrapLink { color: var(--trap); }
   .item { font-size: 12px; display: flex; gap: 6px; margin-bottom: 3px; animation: in .4s ease-out; }
   .item .from { color: var(--muted); margin-left: auto; font-size: 11px; white-space: nowrap; }
   .f1 { color: var(--prog); font-weight: 600; } .f2 { color: var(--useful); } .f4 { color: var(--trap); } .f0 { color: var(--text); }
@@ -74,7 +76,7 @@
   const focus = q.get("player");
   const view = focus ? "player" : (q.get("view") || "full");
   const maxEvents = Number(q.get("events") || 5);
-  const kinds = (q.get("kinds") || "ItemSend,Goal,Countdown,Hint,Join,Part,Chat").split(",");
+  const kinds = (q.get("kinds") || "ItemSend,Goal,Countdown,Hint,Join,Part,Chat,DeathLink,TrapLink").split(",");
   const onlyProgression = q.get("progression") === "1";
   const showTimer = q.get("timer") !== "0";
   const celebrate = q.get("celebrate") !== "0";
@@ -134,7 +136,7 @@
     if (done(p)) row.append(el("span", "badge", "✓ " + (p.goal_time ? duration(p.goal_time - s.started_at) : "")));
     row.append(el("span", "pct", pct(p) + "%"));
     wrap.append(row, bar(pct(p)));
-    wrap.append(el("div", "sub", `${p.checked}/${p.total_locations} checks · ${p.received} objets reçus`));
+    wrap.append(el("div", "sub", `${p.checked}/${p.total_locations} checks · ${p.received} objets reçus` + (p.deaths ? ` · 💀 ${p.deaths}` : "")));
     return wrap;
   }
   function feed(s) {
@@ -176,7 +178,7 @@
       h.append(el("span", "brand", p.name.toUpperCase()), el("span", "game", p.game));
       if (showTimer) h.append(el("span", "timer", duration(s.now - s.started_at)));
       const big = el("div", "row");
-      big.append(el("span", "big", pct(p) + "%"), el("span", "game", `${p.checked}/${p.total_locations} checks`));
+      big.append(el("span", "big", pct(p) + "%"), el("span", "game", `${p.checked}/${p.total_locations} checks` + (p.deaths ? ` · 💀 ${p.deaths}` : "")));
       if (done(p)) big.append(el("span", "badge", "Objectif atteint"));
       box.append(h, big, bar(pct(p)));
       const items = el("div", "feed");

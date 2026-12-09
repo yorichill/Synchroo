@@ -63,6 +63,12 @@ export interface SessionOptions {
   archipelago_dir: string | null;
   death_link: boolean;
   free_hints: boolean;
+  /** Hint price, % of the player's locations (0 = free). */
+  hint_cost: number;
+  /** With DeathLink, one death in N is sent to the others. */
+  death_link_amnesty: number;
+  /** A !path hint costs this many hints; 0 = off. */
+  path_hint_cost: number;
   race: boolean;
   release_on_goal: boolean;
 }

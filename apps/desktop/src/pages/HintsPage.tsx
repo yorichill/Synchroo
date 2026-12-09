@@ -82,7 +82,7 @@ export default function HintsPage() {
       {groups.length === 0 ? (
         <EmptyState
           title="Aucun indice"
-          message="Les indices d'une session hébergée ici, ou d'une session rejointe, s'affichent ici. Les joueurs en demandent avec !hint <objet> dans leur client."
+          message="Les indices d'une session hébergée ici, ou d'une session rejointe, s'affichent ici. Les joueurs en demandent avec !hint <objet> (où est l'objet) ou !path <objet> (l'objet et les objets clés sur le chemin) dans leur client."
           action={
             <Row gap={8}>
               <Btn variant="primary" size="sm" onClick={() => navigate("/session/new")}>Nouvelle session</Btn>

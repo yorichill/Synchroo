@@ -89,7 +89,7 @@ export default function JoinSessionPage() {
                 <br /><br />
                 Ici, Synchro se connecte en plus comme <b>suivi</b> : il voit tout ce qui se passe,
                 te montre tes objets reçus et tes indices, et te permet de discuter et
-                d'utiliser les commandes (<code>!hint objet</code>, <code>!players</code>,
+                d'utiliser les commandes (<code>!hint objet</code>, <code>!path objet</code>, <code>!players</code>,
                 <code>!remaining</code>, <code>!release</code>…). Il fonctionne avec tout serveur
                 Synchro ou Archipelago.
               </div>
@@ -180,7 +180,7 @@ export default function JoinSessionPage() {
             <Row gap={8} style={{ padding: 12, borderTop: "1px solid var(--color-border)" }}>
               <input
                 aria-label="Message"
-                placeholder="Message, ou !hint objet, !players, !remaining…"
+                placeholder="Message, ou !hint objet, !path objet, !players, !remaining…"
                 value={chat}
                 onChange={(e) => setChat(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && send()}

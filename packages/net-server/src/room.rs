@@ -31,6 +31,9 @@ pub struct SlotProgress {
     /// When the slot last checked a location (Unix seconds).
     #[serde(default)]
     pub last_check: Option<f64>,
+    /// Deaths sent with DeathLink (counted before the amnesty).
+    #[serde(default)]
+    pub deaths: u32,
 }
 
 /// Everything that changes while a room is played; saved to disk after each change.
@@ -115,6 +118,8 @@ pub struct PlayerSnapshot {
     /// Latest items received, newest first.
     #[serde(default)]
     pub last_items: Vec<ReceivedView>,
+    #[serde(default)]
+    pub deaths: u32,
 }
 
 struct Auth {
@@ -214,6 +219,7 @@ impl Room {
                         received: p.received.len(),
                         goal_time: p.goal_time,
                         last_check: p.last_check,
+                        deaths: p.deaths,
                         last_items: p
                             .received
                             .iter()
@@ -711,9 +717,10 @@ impl Room {
         match name.to_ascii_lowercase().as_str() {
             "help" => self.reply(
                 id,
-                "Commands: !hint [item], !release, !collect, !remaining, !players, !status",
+                "Commands: !hint [item], !path <item>, !release, !collect, !remaining, !players, !status",
             ),
             "hint" => self.command_hint(id, slot, args),
+            "path" | "chemin" => self.command_path(id, slot, args),
             "release" => {
                 if self.allowed(self.multidata.options.release, slot) {
                     self.release(slot);
@@ -789,10 +796,18 @@ impl Room {
             );
             return;
         }
+        let Some((item_name, item)) = self.find_item(id, slot, query) else {
+            return;
+        };
+        self.hint_item(id, slot, &item_name, item, price, points);
+    }
+
+    /// The item of `slot`'s game that `query` names; replies and returns None otherwise.
+    fn find_item(&mut self, id: ClientId, slot: u32, query: &str) -> Option<(String, i64)> {
         let game = self.slot_game(slot);
         let Some(names) = self.multidata.datapackage.get(&game) else {
             self.reply(id, "No item names for your game.");
-            return;
+            return None;
         };
         // "mantis claw" finds "Mantis_Claw": case and underscores do not matter
         let simple = |s: &str| s.replace('_', " ").to_lowercase();
@@ -811,21 +826,23 @@ impl Room {
         } else {
             exact
         };
-        let (item_name, item) = match matches.as_slice() {
-            [(n, i)] => ((*n).clone(), **i),
+        match matches.as_slice() {
+            [(n, i)] => Some(((*n).clone(), **i)),
             [] => {
                 self.reply(id, format!("No item called \"{query}\" in {game}."));
-                return;
+                None
             }
             many => {
-                let names: Vec<&str> = many.iter().take(8).map(|(n, _)| n.as_str()).collect();
+                let names: Vec<String> = many.iter().take(8).map(|(n, _)| (*n).clone()).collect();
                 self.reply(id, format!("Which one? {}", names.join(", ")));
-                return;
+                None
             }
-        };
-        // every copy of the item for this slot, not found yet
-        let mut spots: Vec<(u32, i64)> = self
-            .multidata
+        }
+    }
+
+    /// Copies of `slot`'s `item` not found yet, as (finder, location).
+    fn spots_of(&self, slot: u32, item: i64) -> Vec<(u32, i64)> {
+        self.multidata
             .locations
             .iter()
             .flat_map(|(finder, locs)| {
@@ -834,7 +851,20 @@ impl Room {
                     .map(move |(l, _)| (*finder, *l))
             })
             .filter(|(finder, l)| !self.state.slots[finder].checked.contains(l))
-            .collect();
+            .collect()
+    }
+
+    fn hint_item(
+        &mut self,
+        id: ClientId,
+        slot: u32,
+        item_name: &str,
+        item: i64,
+        price: u32,
+        points: u32,
+    ) {
+        // every copy of the item for this slot, not found yet
+        let mut spots = self.spots_of(slot, item);
         if spots.is_empty() {
             self.reply(id, format!("{item_name}: none left to find."));
             return;
@@ -867,6 +897,130 @@ impl Room {
             .hint_points -= price;
         self.add_hints(finder, vec![loc], false);
         self.notify_room_points(slot);
+    }
+
+    /// `!path <item>`: hint the item and, step by step, the progression items that
+    /// lead to it across the worlds (from the seed's spheres).
+    fn command_path(&mut self, id: ClientId, slot: u32, query: &str) {
+        let multiplier = self.multidata.options.path_hint_cost;
+        if multiplier == 0 {
+            self.reply(id, "Path hints are off in this session.");
+            return;
+        }
+        if self.multidata.spheres.is_empty() {
+            self.reply(
+                id,
+                "This seed has no playthrough data: path hints are not available.",
+            );
+            return;
+        }
+        if query.is_empty() {
+            let price = self.hint_price(slot) * multiplier;
+            self.reply(id, format!("!path <item> shows where the item is and the progression items on the way to it, across every world. It costs {price} hint points."));
+            return;
+        }
+        let Some((item_name, item)) = self.find_item(id, slot, query) else {
+            return;
+        };
+        let Some(&target) = self.spots_of(slot, item).first() else {
+            self.reply(id, format!("{item_name}: none left to find."));
+            return;
+        };
+        let price = self.hint_price(slot) * multiplier;
+        let points = self.state.slots[&slot].hint_points;
+        if points < price {
+            self.reply(
+                id,
+                format!("Not enough hint points: you have {points}, a path hint costs {price}."),
+            );
+            return;
+        }
+        let chain = self.path_to(target);
+        self.state
+            .slots
+            .get_mut(&slot)
+            .expect("slot state")
+            .hint_points -= price;
+        let mut by_finder: BTreeMap<u32, Vec<i64>> = BTreeMap::new();
+        for &(_, finder, loc) in &chain {
+            by_finder.entry(finder).or_default().push(loc);
+        }
+        for (finder, locs) in by_finder {
+            self.add_hints(finder, locs, false);
+        }
+        let steps = chain.iter().map(|c| c.0).collect::<BTreeSet<_>>().len();
+        self.reply(
+            id,
+            format!("Path to {item_name}: {} hint(s) over {steps} step(s), follow them from the earliest sphere.", chain.len()),
+        );
+        self.notify_room_points(slot);
+    }
+
+    /// The target and the unfound progression items that may lead to it, as
+    /// (sphere, finder, location), earliest sphere first. To reach a location of
+    /// world W in sphere k, W may need any of its progression items placed in
+    /// spheres before k; those are followed the same way, a few levels deep.
+    fn path_to(&self, target: (u32, i64)) -> Vec<(usize, u32, i64)> {
+        const MAX_HINTS: usize = 15;
+        const MAX_DEPTH: usize = 3;
+        let sphere_of: HashMap<(u32, i64), usize> = self
+            .multidata
+            .spheres
+            .iter()
+            .enumerate()
+            .flat_map(|(i, s)| {
+                s.iter()
+                    .flat_map(move |(slot, locs)| locs.iter().map(move |l| ((*slot, *l), i)))
+            })
+            .collect();
+        let found = |f: u32, l: i64| {
+            self.state
+                .slots
+                .get(&f)
+                .is_some_and(|p| p.checked.contains(&l))
+        };
+        let mut chain = vec![(
+            sphere_of.get(&target).copied().unwrap_or(usize::MAX),
+            target.0,
+            target.1,
+        )];
+        let mut seen: HashSet<(u32, i64)> = HashSet::from([target]);
+        let mut frontier = vec![target];
+        for _ in 0..MAX_DEPTH {
+            let mut next = vec![];
+            for (world, loc) in frontier {
+                let Some(&k) = sphere_of.get(&(world, loc)) else {
+                    continue;
+                };
+                // progression items for `world`, placed before sphere k, closest first
+                let mut needs: Vec<(usize, u32, i64)> = self
+                    .multidata
+                    .locations
+                    .iter()
+                    .flat_map(|(f, locs)| locs.iter().map(move |(l, p)| (*f, *l, *p)))
+                    .filter(|(f, l, p)| p.player == world && p.flags & 1 != 0 && !found(*f, *l))
+                    .filter_map(|(f, l, _)| {
+                        sphere_of
+                            .get(&(f, l))
+                            .filter(|&&s| s < k)
+                            .map(|&s| (s, f, l))
+                    })
+                    .collect();
+                needs.sort_by_key(|n| std::cmp::Reverse(n.0));
+                for (s, f, l) in needs {
+                    if chain.len() >= MAX_HINTS {
+                        break;
+                    }
+                    if seen.insert((f, l)) {
+                        chain.push((s, f, l));
+                        next.push((f, l));
+                    }
+                }
+            }
+            frontier = next;
+        }
+        chain.sort();
+        chain
     }
 
     fn notify_room_points(&mut self, slot: u32) {
@@ -916,7 +1070,58 @@ impl Room {
         }
     }
 
-    fn on_bounce(&mut self, _slot: u32, b: Bounce) {
+    fn on_bounce(&mut self, slot: u32, b: Bounce) {
+        let has = |tag: &str| b.tags.as_ref().is_some_and(|t| t.iter().any(|x| x == tag));
+        if has("DeathLink") {
+            let name = self.slot_name(slot);
+            let amnesty = self.multidata.options.death_link_amnesty.max(1);
+            let progress = self.state.slots.get_mut(&slot).expect("slot state");
+            progress.deaths += 1;
+            let deaths = progress.deaths;
+            let cause = b
+                .data
+                .get("cause")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            if !deaths.is_multiple_of(amnesty) {
+                self.push_log(LogEntry {
+                    time: now(),
+                    kind: "DeathLink".into(),
+                    text: format!(
+                        "{name} est mort ({}/{amnesty} avant le DeathLink)",
+                        deaths % amnesty
+                    ),
+                });
+                self.save();
+                return;
+            }
+            self.push_log(LogEntry {
+                time: now(),
+                kind: "DeathLink".into(),
+                text: if cause.is_empty() {
+                    format!("💀 DeathLink : {name} est mort, tout le monde y passe")
+                } else {
+                    format!("💀 DeathLink : {cause}")
+                },
+            });
+            self.save();
+        } else if has("TrapLink") {
+            let trap = b
+                .data
+                .get("trap_name")
+                .and_then(Value::as_str)
+                .unwrap_or("un piège");
+            let text = format!(
+                "🪤 TrapLink : {} envoie {trap} à tout le monde",
+                self.slot_name(slot)
+            );
+            self.push_log(LogEntry {
+                time: now(),
+                kind: "TrapLink".into(),
+                text,
+            });
+        }
         let packet = ServerPacket::Bounced(Bounced {
             teams: b.teams.clone(),
             games: b.games.clone(),
@@ -1586,6 +1791,66 @@ fn num_op(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    fn demo_room() -> Room {
+        Room::new(
+            MultiData::from_json(include_str!("../examples/demo-multidata.json")).unwrap(),
+            None,
+        )
+    }
+
+    #[test]
+    fn path_hint_follows_the_spheres_across_worlds() {
+        let mut room = demo_room();
+        let a = room.multidata.slots[0].slot;
+        let b = room.multidata.slots[1].slot;
+        let loc_a = *room.multidata.locations[&a].keys().next().unwrap();
+        let loc_b = *room.multidata.locations[&b].keys().next().unwrap();
+        // the target (for b) sits in a's world in sphere 2; a's key item is in b's world, sphere 1
+        let target = room
+            .multidata
+            .locations
+            .get_mut(&a)
+            .unwrap()
+            .get_mut(&loc_a)
+            .unwrap();
+        target.player = b;
+        let key = room
+            .multidata
+            .locations
+            .get_mut(&b)
+            .unwrap()
+            .get_mut(&loc_b)
+            .unwrap();
+        key.player = a;
+        key.flags = 1;
+        room.multidata.spheres = vec![
+            BTreeMap::from([(b, vec![loc_b])]),
+            BTreeMap::from([(a, vec![loc_a])]),
+        ];
+        assert_eq!(room.path_to((a, loc_a)), vec![(0, b, loc_b), (1, a, loc_a)]);
+        // once the key is found it is no longer part of the path
+        room.register_checks(b, &[loc_b]);
+        assert_eq!(room.path_to((a, loc_a)), vec![(1, a, loc_a)]);
+    }
+
+    #[test]
+    fn death_link_amnesty_lets_some_deaths_through() {
+        let mut room = demo_room();
+        room.multidata.options.death_link_amnesty = 2;
+        let slot = room.multidata.slots[0].slot;
+        let death = || Bounce {
+            tags: Some(vec!["DeathLink".into()]),
+            data: json!({"cause": "Yori fell", "source": "Yori", "time": 1.0}),
+            ..Default::default()
+        };
+        room.on_bounce(slot, death());
+        room.on_bounce(slot, death());
+        assert_eq!(room.snapshot().players[0].deaths, 2);
+        let texts: Vec<String> = room.log.iter().map(|e| e.text.clone()).collect();
+        assert!(texts[0].contains("1/2"), "{texts:?}");
+        assert!(texts[1].contains("DeathLink : Yori fell"), "{texts:?}");
+    }
 
     #[test]
     fn snapshot_tracks_progress_for_the_overlay() {

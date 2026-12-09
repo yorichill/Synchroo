@@ -87,7 +87,21 @@ impl Generator {
                 Ok(placements) => {
                     verify(&worlds, &placements)?;
                     let spoiler = spoiler(&worlds, &placements, self.seed);
-                    let multidata = to_multidata(&worlds, &placements, server, self.seed, &mut rng);
+                    let mut multidata =
+                        to_multidata(&worlds, &placements, server, self.seed, &mut rng);
+                    multidata.spheres = spheres(&worlds, &placements)
+                        .into_iter()
+                        .map(|sphere| {
+                            let mut by_slot: BTreeMap<u32, Vec<i64>> = BTreeMap::new();
+                            for (p, l) in sphere {
+                                by_slot
+                                    .entry(worlds[p].player)
+                                    .or_default()
+                                    .push(worlds[p].locations[l].id);
+                            }
+                            by_slot
+                        })
+                        .collect();
                     return Ok(GenerationResult {
                         seed: self.seed,
                         multidata,
@@ -301,25 +315,15 @@ fn verify(worlds: &[World], placements: &[Vec<Option<PoolItem>>]) -> Result<(), 
     Ok(())
 }
 
-/// Playthrough by spheres: what becomes reachable after each round of collection.
-fn spoiler(worlds: &[World], placements: &[Vec<Option<PoolItem>>], seed: u64) -> String {
-    let mut out = String::new();
-    let _ = writeln!(out, "Synchro seed {seed}\n");
-    for w in worlds {
-        let _ = writeln!(
-            out,
-            "Player {}: {} ({})",
-            w.player, w.player_name, w.ap_name
-        );
-    }
-
-    let _ = writeln!(out, "\nPlaythrough (progression items by sphere):");
+/// Locations by sphere: what becomes reachable after each round of collection,
+/// as (world index, location index).
+fn spheres(worlds: &[World], placements: &[Vec<Option<PoolItem>>]) -> Vec<Vec<(usize, usize)>> {
     let mut states: Vec<PlayerState> = worlds.iter().map(PlayerState::new).collect();
     let mut taken: Vec<Vec<bool>> = worlds
         .iter()
         .map(|w| vec![false; w.locations.len()])
         .collect();
-    let mut sphere = 0;
+    let mut out = vec![];
     loop {
         for (p, w) in worlds.iter().enumerate() {
             states[p].update_events(w);
@@ -334,27 +338,49 @@ fn spoiler(worlds: &[World], placements: &[Vec<Option<PoolItem>>], seed: u64) ->
             }
         }
         if this_sphere.is_empty() {
-            break;
+            return out;
         }
-        sphere += 1;
-        let mut lines = vec![];
         for &(p, l) in &this_sphere {
             if let Some((owner, item)) = placements[p][l] {
+                states[owner].collect(&worlds[owner].items[item]);
+            }
+        }
+        out.push(this_sphere);
+    }
+}
+
+/// Playthrough by spheres: what becomes reachable after each round of collection.
+fn spoiler(worlds: &[World], placements: &[Vec<Option<PoolItem>>], seed: u64) -> String {
+    let mut out = String::new();
+    let _ = writeln!(out, "Synchro seed {seed}\n");
+    for w in worlds {
+        let _ = writeln!(
+            out,
+            "Player {}: {} ({})",
+            w.player, w.player_name, w.ap_name
+        );
+    }
+
+    let _ = writeln!(out, "\nPlaythrough (progression items by sphere):");
+    for (i, sphere) in spheres(worlds, placements).iter().enumerate() {
+        let lines: Vec<String> = sphere
+            .iter()
+            .filter_map(|&(p, l)| {
+                let (owner, item) = placements[p][l]?;
                 let it = &worlds[owner].items[item];
-                states[owner].collect(it);
-                if it.class == ItemClassification::Progression {
-                    lines.push(format!(
+                (it.class == ItemClassification::Progression).then(|| {
+                    format!(
                         "  {} — {}: {} ({})",
                         worlds[p].player_name,
                         worlds[p].locations[l].name,
                         it.name,
                         worlds[owner].player_name
-                    ));
-                }
-            }
-        }
+                    )
+                })
+            })
+            .collect();
         if !lines.is_empty() {
-            let _ = writeln!(out, "Sphere {sphere}:");
+            let _ = writeln!(out, "Sphere {}:", i + 1);
             for line in lines {
                 let _ = writeln!(out, "{line}");
             }
@@ -458,6 +484,7 @@ fn to_multidata(
         slots,
         locations,
         datapackage,
+        spheres: vec![],
     };
     multidata.fill_checksums();
     multidata

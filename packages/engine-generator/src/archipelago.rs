@@ -149,6 +149,8 @@ impl ArchipelagoInstall {
         multidata.options.release = options.release;
         multidata.options.collect = options.collect;
         multidata.options.remaining = options.remaining;
+        multidata.options.death_link_amnesty = options.death_link_amnesty;
+        multidata.options.path_hint_cost = options.path_hint_cost;
         Ok(GenerationResult {
             seed,
             multidata,

@@ -230,7 +230,27 @@ fn convert(root: &Value) -> Result<MultiData, String> {
         release: mode(&opts, "release_mode", defaults.release),
         collect: mode(&opts, "collect_mode", defaults.collect),
         remaining: mode(&opts, "remaining_mode", defaults.remaining),
+        ..defaults
     };
+    let spheres = root
+        .get("spheres")
+        .and_then(|v| v.items())
+        .unwrap_or_default()
+        .iter()
+        .map(|sphere| {
+            sphere
+                .entries()
+                .unwrap_or_default()
+                .into_iter()
+                .filter_map(|(slot, locs)| {
+                    let mut locs: Vec<i64> =
+                        locs.items()?.iter().filter_map(Value::as_int).collect();
+                    locs.sort_unstable();
+                    Some((u32::try_from(slot.as_int()?).ok()?, locs))
+                })
+                .collect()
+        })
+        .collect();
 
     let mut data = MultiData {
         seed_name,
@@ -238,6 +258,7 @@ fn convert(root: &Value) -> Result<MultiData, String> {
         slots,
         locations,
         datapackage,
+        spheres,
     };
     data.validate()?;
     data.fill_checksums();

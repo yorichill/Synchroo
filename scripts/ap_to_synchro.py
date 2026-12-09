@@ -105,10 +105,16 @@ def convert(data: dict) -> dict:
             "release": PERMISSIONS.get(opts.get("release_mode", "auto"), 0b110),
             "collect": PERMISSIONS.get(opts.get("collect_mode", "auto"), 0b110),
             "remaining": PERMISSIONS.get(opts.get("remaining_mode", "goal"), 0b010),
+            "death_link_amnesty": 1,
+            "path_hint_cost": 3,
         },
         "slots": slots,
         "locations": locations,
         "datapackage": datapackage,
+        "spheres": [
+            {str(slot): sorted(int(loc) for loc in locs) for slot, locs in sphere.items()}
+            for sphere in data.get("spheres", [])
+        ],
     }
 
 

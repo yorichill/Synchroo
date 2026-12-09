@@ -24,20 +24,38 @@ interface Slot {
 
 interface Switches {
   death_link: boolean;
-  free_hints: boolean;
   race: boolean;
   release_on_goal: boolean;
 }
+
+interface Difficulty {
+  death_link: boolean;
+  death_link_amnesty: number;
+  hint_cost: number;
+  path_hint_cost: number;
+  release_on_goal: boolean;
+}
+
+/** Ready-made difficulty levels; each value can then be changed by hand. */
+const PRESETS: { key: string; label: string; help: string; values: Difficulty }[] = [
+  { key: "chill", label: "Détente", help: "Indices pas chers, chemins disponibles, pas de mort partagée",
+    values: { death_link: false, death_link_amnesty: 1, hint_cost: 5, path_hint_cost: 2, release_on_goal: true } },
+  { key: "normal", label: "Normal", help: "Les réglages d'Archipelago par défaut",
+    values: { death_link: false, death_link_amnesty: 1, hint_cost: 10, path_hint_cost: 3, release_on_goal: true } },
+  { key: "hard", label: "Difficile", help: "DeathLink (1 mort sur 3 transmise), indices chers",
+    values: { death_link: true, death_link_amnesty: 3, hint_cost: 15, path_hint_cost: 5, release_on_goal: true } },
+  { key: "hardcore", label: "Hardcore", help: "Chaque mort tue tout le monde, indices très chers, pas de chemin",
+    values: { death_link: true, death_link_amnesty: 1, hint_cost: 25, path_hint_cost: 0, release_on_goal: false } },
+];
 
 const MAX_SLOTS = 8;
 
 const SWITCHES: { key: keyof Switches; label: string; help: string }[] = [
   {
     key: "death_link",
-    label: "Death link",
-    help: "Quand un joueur meurt, tous les autres meurent aussi (Hollow Knight, Silksong, Elden Ring, OoT ; BotW l'active dans son launcher).",
+    label: "DeathLink",
+    help: "Quand un joueur meurt, les autres meurent aussi (Hollow Knight, Silksong, Elden Ring, OoT ; BotW l'active dans son launcher).",
   },
-  { key: "free_hints", label: "Indices gratuits", help: "!hint ne coûte aucun point." },
   { key: "race", label: "Mode course", help: "Aucun spoiler n'est gardé : personne ne peut voir la solution." },
   {
     key: "release_on_goal",
@@ -55,10 +73,26 @@ export default function CreateSessionPage() {
   const [seedText, setSeedText] = useState("");
   const [switches, setSwitches] = useState<Switches>({
     death_link: false,
-    free_hints: false,
     race: false,
     release_on_goal: true,
   });
+  const [amnesty, setAmnesty] = useState(1);
+  const [hintCost, setHintCost] = useState(10);
+  const [pathHintCost, setPathHintCost] = useState(3);
+  const applyPreset = (d: Difficulty) => {
+    setSwitches((cur) => ({ ...cur, death_link: d.death_link, release_on_goal: d.release_on_goal }));
+    setAmnesty(d.death_link_amnesty);
+    setHintCost(d.hint_cost);
+    setPathHintCost(d.path_hint_cost);
+  };
+  const preset = PRESETS.find(
+    (p) =>
+      p.values.death_link === switches.death_link &&
+      p.values.release_on_goal === switches.release_on_goal &&
+      p.values.hint_cost === hintCost &&
+      p.values.path_hint_cost === pathHintCost &&
+      (!switches.death_link || p.values.death_link_amnesty === amnesty),
+  );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -93,6 +127,10 @@ export default function CreateSessionPage() {
         seed,
         archipelago_dir: viaArchipelago && apDir.trim() ? apDir.trim() : null,
         ...switches,
+        free_hints: false,
+        hint_cost: hintCost,
+        death_link_amnesty: amnesty,
+        path_hint_cost: pathHintCost,
       });
       navigate(`/session/${info.session_id}`);
     } catch (err) {
@@ -251,6 +289,43 @@ export default function CreateSessionPage() {
             </Card>
           </Section>
 
+          <Section label="Difficulté">
+            <Card padding={14}>
+              <Col gap={12}>
+                <Row gap={8} style={{ flexWrap: "wrap" }}>
+                  {PRESETS.map((p) => (
+                    <Btn key={p.key} size="sm" variant={preset?.key === p.key ? "primary" : "ghost"} onClick={() => applyPreset(p.values)}>
+                      {p.label}
+                    </Btn>
+                  ))}
+                  {!preset && <Btn size="sm" variant="primary" disabled>Personnalisé</Btn>}
+                </Row>
+                <div style={{ fontSize: 11, color: "var(--color-text-muted)" }}>
+                  {preset?.help ?? "Réglages à la main, ci-dessous."}
+                </div>
+                <Slider
+                  label="Prix d'un indice (!hint)"
+                  help={hintCost === 0 ? "Gratuit" : `${hintCost} % des checks du joueur (1 point par check)`}
+                  min={0} max={50} step={5} value={hintCost} onChange={setHintCost}
+                />
+                <Slider
+                  label="Indice de chemin (!path)"
+                  help={pathHintCost === 0
+                    ? "Désactivé"
+                    : `Révèle l'objet et les objets clés sur le chemin, dans tous les mondes. Coûte ${pathHintCost} indices.`}
+                  min={0} max={10} step={1} value={pathHintCost} onChange={setPathHintCost}
+                />
+                {switches.death_link && (
+                  <Slider
+                    label="Amnistie DeathLink"
+                    help={amnesty === 1 ? "Chaque mort est envoyée aux autres" : `Une mort sur ${amnesty} est envoyée aux autres`}
+                    min={1} max={10} step={1} value={amnesty} onChange={setAmnesty}
+                  />
+                )}
+              </Col>
+            </Card>
+          </Section>
+
           <Section label="Options de la session">
             <Card padding={14}>
               <Col gap={12}>
@@ -269,5 +344,25 @@ export default function CreateSessionPage() {
         </Col>
       </div>
     </Shell>
+  );
+}
+
+function Slider({ label, help, min, max, step, value, onChange }: {
+  label: string; help: string; min: number; max: number; step: number; value: number; onChange: (v: number) => void;
+}) {
+  return (
+    <div>
+      <Row gap={10}>
+        <span style={{ fontSize: 12.5, fontWeight: 500, flex: 1 }}>{label}</span>
+        <input
+          type="range" min={min} max={max} step={step} value={value}
+          aria-label={label}
+          onChange={(e) => onChange(Number(e.target.value))}
+          style={{ width: 160, accentColor: "var(--color-accent)" }}
+        />
+        <span style={{ fontSize: 12, width: 34, textAlign: "right", fontFamily: "var(--font-mono)" }}>{value}</span>
+      </Row>
+      <div style={{ fontSize: 11, color: "var(--color-text-muted)", marginTop: 2 }}>{help}</div>
+    </div>
   );
 }

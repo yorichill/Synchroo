@@ -15,6 +15,8 @@ export interface PlayerSnapshot {
   checked: number;
   total_locations: number;
   received: number;
+  goal_time?: number | null;
+  deaths?: number;
 }
 
 export interface HintView {
