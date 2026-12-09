@@ -34,7 +34,7 @@ const SWITCHES: { key: keyof Switches; label: string; help: string }[] = [
   {
     key: "death_link",
     label: "Death link",
-    help: "Quand un joueur meurt, tous les autres meurent aussi (jeux qui le gèrent : Hollow Knight, Elden Ring, OoT ; BotW l'active dans son launcher).",
+    help: "Quand un joueur meurt, tous les autres meurent aussi (Hollow Knight, Silksong, Elden Ring, OoT ; BotW l'active dans son launcher).",
   },
   { key: "free_hints", label: "Indices gratuits", help: "!hint ne coûte aucun point." },
   { key: "race", label: "Mode course", help: "Aucun spoiler n'est gardé : personne ne peut voir la solution." },

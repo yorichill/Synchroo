@@ -113,7 +113,7 @@ export default function SettingsPage() {
             <SettingsGroup title="Génération par Archipelago">
               <SettingRow
                 label="Dossier d'Archipelago"
-                sub="Pour Elden Ring, Breath of the Wild, Ocarina of Time. Vide : C:\ProgramData\Archipelago ou ~/Archipelago."
+                sub="Pour Silksong, Elden Ring, Breath of the Wild, Ocarina of Time. Vide : C:\ProgramData\Archipelago ou ~/Archipelago."
               >
                 <input
                   placeholder="C:\ProgramData\Archipelago"

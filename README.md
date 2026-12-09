@@ -17,14 +17,17 @@ Synchro est un système de modification inter-jeux révolutionnaire qui fusionne
 
 ## Jeux supportés
 
-| Jeu | Plateforme | Statut |
-|---|---|---|
-| Hollow Knight | Steam | 🚧 Jeu pilote, en cours |
-| Hollow Knight: Silksong | Steam | 🟡 Prévu |
-| A Link to the Past | RetroArch / SNES | 🟡 Prévu |
-| Ocarina of Time | RetroArch / N64 | 🟡 Prévu |
-| Elden Ring | Steam (offline) | 🟡 Phase 2 |
-| Dragon Age: Origins | PC natif | 🟠 Phase 3 |
+| Jeu | Plateforme | Génération | Statut |
+|---|---|---|---|
+| Hollow Knight | Steam + mod Archipelago | Native (logique importée d'Archipelago) | ✅ Testé de bout en bout (serveur) |
+| Elden Ring | Steam (hors ligne) + mod | Archipelago (`eldenring.apworld`) | ✅ Seed mixte testée (serveur) |
+| Breath of the Wild | Savage Wind (PC) + dump Switch 1.9.0 | Archipelago (`botwsw.apworld`) | ✅ Seed mixte testée (serveur) |
+| Ocarina of Time | BizHawk + ROM NTSC 1.0 | Archipelago (intégré) | 🟡 Logique OK, sortie à tester avec une ROM |
+| Hollow Knight: Silksong | Steam + mod BepInEx | Archipelago (`silksong.apworld`) | 🟡 Branché, génération à tester |
+| A Link to the Past | — | — | 🟠 Exemple, pas encore jouable |
+| Dragon Age: Origins | — | — | 🟠 Exemple, pas encore jouable |
+
+« Testé (serveur) » : la seed est générée, hébergée par Synchro et les objets passent entre les jeux ; pas encore testé manette en main.
 
 ## Stack technique
 
