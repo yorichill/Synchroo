@@ -82,6 +82,27 @@ export interface WorldsReport {
   worlds: WorldStatus[];
 }
 
+export interface SteamAccount {
+  steam_id: string;
+  account_name: string;
+  persona_name: string;
+}
+
+export interface SteamGame {
+  app_id: number;
+  game_id: string;
+  name: string;
+  installed: boolean;
+  in_account: boolean;
+  install_path: string | null;
+}
+
+export interface SteamStatus {
+  steam_found: boolean;
+  account: SteamAccount | null;
+  games: SteamGame[];
+}
+
 export const api = {
   getSettings: () => invoke<Settings>("get_settings"),
   saveSettings: (settings: Settings) => invoke<Settings>("save_settings", { settings }),
@@ -103,6 +124,7 @@ export const api = {
   listWorlds: () => invoke<WorldsReport>("list_worlds"),
   installWorld: (gameId: string) => invoke<WorldsReport>("install_world", { gameId }),
   openUrl: (url: string) => invoke<void>("open_url", { url }),
+  steamStatus: () => invoke<SteamStatus>("steam_status"),
 };
 
 /** A random seed for a new session (fits in JavaScript numbers and in Rust u64). */

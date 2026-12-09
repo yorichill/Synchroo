@@ -32,6 +32,7 @@ pub fn run() {
             commands::list_worlds,
             commands::install_world,
             commands::open_url,
+            commands::steam_status,
         ])
         .run(tauri::generate_context!())
         .expect("error running Synchro");

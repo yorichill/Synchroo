@@ -198,10 +198,31 @@ pub async fn install_world(
     .map_err(|e| e.to_string())?
 }
 
-/// Open a project page in the browser (https only).
+/// https pages, and Steam's own install/run links for the bundled Steam games.
+fn allowed_url(url: &str) -> bool {
+    if url.contains(['"', '\'', ' ', '\n']) {
+        return false;
+    }
+    if url.starts_with("https://") {
+        return true;
+    }
+    ["steam://install/", "steam://run/", "steam://store/"]
+        .iter()
+        .any(|prefix| {
+            url.strip_prefix(prefix)
+                .and_then(|id| id.parse::<u32>().ok())
+                .is_some_and(|id| {
+                    detector::steam::SYNCHRO_STEAM_GAMES
+                        .iter()
+                        .any(|g| g.0 == id)
+                })
+        })
+}
+
+/// Open a project page in the browser, or a Steam link in Steam.
 #[tauri::command]
 pub async fn open_url(url: String) -> Result<(), String> {
-    if !url.starts_with("https://") || url.contains(['"', '\'', ' ', '\n']) {
+    if !allowed_url(&url) {
         return Err("Adresse refusée.".into());
     }
     let mut cmd = if cfg!(windows) {
@@ -218,6 +239,14 @@ pub async fn open_url(url: String) -> Result<(), String> {
         c
     };
     cmd.spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
+/// The Steam account signed in on this PC and the Synchro games it holds.
+#[tauri::command]
+pub async fn steam_status() -> Result<detector::steam::SteamStatus, String> {
+    tokio::task::spawn_blocking(detector::steam::status)
+        .await
+        .map_err(|e| e.to_string())
 }
 
 // ── Network ─────────────────────────────────────────────────────────────────
@@ -672,6 +701,17 @@ fn rand_seed() -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_safe_links_open() {
+        assert!(allowed_url("https://peliarch.ca/downloads"));
+        assert!(allowed_url("steam://install/1245620"));
+        assert!(allowed_url("steam://run/367520"));
+        assert!(!allowed_url("steam://install/570"));
+        assert!(!allowed_url("steam://install/1245620/../x"));
+        assert!(!allowed_url("file:///C:/Windows"));
+        assert!(!allowed_url("https://a.b/\" x"));
+    }
 
     fn config(slots: &[(&str, &str)]) -> SessionConfig {
         SessionConfig {
