@@ -10,6 +10,7 @@ platform: emulator
 archipelago_compatible: true
 archipelago_name: "Ocarina of Time"
 generator: archipelago
+death_link_option: "death_link"
 notes: "Émulateur BizHawk + BizHawk Client d'Archipelago. ROM NTSC 1.0 personnelle nécessaire pour générer (patch .apz5 dans le dossier de la session)."
 
 archipelago_options: {}

@@ -1,0 +1,119 @@
+//! Launcher settings, saved as `settings.json` in the app data folder.
+
+use serde::{Deserialize, Serialize};
+use std::path::Path;
+
+pub const DEFAULT_PORT: u16 = 38281;
+pub const DEFAULT_OVERLAY_PORT: u16 = 38283;
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Settings {
+    /// "dark", "light" or "system".
+    pub theme: String,
+    /// Name shown to others when joining a session from the launcher.
+    pub display_name: String,
+    /// Port proposed for new sessions.
+    pub default_port: u16,
+    /// Archipelago install folder; empty = look in the usual folders.
+    pub archipelago_dir: String,
+    /// Serve the OBS overlay while a session runs.
+    pub overlay_enabled: bool,
+    pub overlay_port: u16,
+    /// Games added by hand in the library.
+    pub manual_games: Vec<ManualGame>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ManualGame {
+    pub game_id: String,
+    pub install_path: String,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            theme: "dark".into(),
+            display_name: String::new(),
+            default_port: DEFAULT_PORT,
+            archipelago_dir: String::new(),
+            overlay_enabled: true,
+            overlay_port: DEFAULT_OVERLAY_PORT,
+            manual_games: Vec::new(),
+        }
+    }
+}
+
+impl Settings {
+    /// Read `settings.json` from `dir`; defaults when missing or unreadable.
+    pub fn load(dir: &Path) -> Self {
+        std::fs::read_to_string(dir.join("settings.json"))
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn save(&self, dir: &Path) -> Result<(), String> {
+        self.validate()?;
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        let json = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
+        std::fs::write(dir.join("settings.json"), json).map_err(|e| e.to_string())
+    }
+
+    pub fn validate(&self) -> Result<(), String> {
+        if !matches!(self.theme.as_str(), "dark" | "light" | "system") {
+            return Err(format!("Thème inconnu : {}", self.theme));
+        }
+        if self.default_port == 0 || self.overlay_port == 0 {
+            return Err("Les ports doivent être entre 1 et 65535.".into());
+        }
+        if self.default_port == self.overlay_port {
+            return Err("Le port de l'overlay doit être différent de celui du serveur.".into());
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saves_and_loads() {
+        let dir = std::env::temp_dir().join(format!("synchro-settings-{}", std::process::id()));
+        assert_eq!(Settings::load(&dir), Settings::default());
+        let s = Settings {
+            theme: "light".into(),
+            display_name: "Yori".into(),
+            manual_games: vec![ManualGame {
+                game_id: "elden-ring".into(),
+                install_path: "D:/Games/ELDEN RING".into(),
+            }],
+            ..Default::default()
+        };
+        s.save(&dir).unwrap();
+        assert_eq!(Settings::load(&dir), s);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn missing_fields_take_defaults() {
+        let s: Settings = serde_json::from_str(r#"{"theme":"light"}"#).unwrap();
+        assert_eq!(s.default_port, DEFAULT_PORT);
+        assert!(s.overlay_enabled);
+    }
+
+    #[test]
+    fn rejects_bad_values() {
+        let bad_theme = Settings {
+            theme: "pink".into(),
+            ..Default::default()
+        };
+        assert!(bad_theme.validate().is_err());
+        let same_ports = Settings {
+            overlay_port: DEFAULT_PORT,
+            ..Default::default()
+        };
+        assert!(same_ports.validate().is_err());
+    }
+}

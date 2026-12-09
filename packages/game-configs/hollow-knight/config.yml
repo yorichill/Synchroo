@@ -8,6 +8,7 @@
  "platform": "steam",
  "steam_app_id": 367520,
  "archipelago_name": "Hollow Knight",
+ "death_link_option": "DeathLink",
  "start_region": "Menu",
  "goal": "Opened_Black_Egg_Temple && FOCUS && (LEFTSLASH || RIGHTSLASH || UPSLASH) && (LEFTDASH || RIGHTDASH || option:ProficientCombat) && (FIREBALL:2 || SCREAM:2 || QUAKE:2 || (FIREBALL && SCREAM) || (FIREBALL && QUAKE) || (SCREAM && QUAKE))",
  "start_inventory": [

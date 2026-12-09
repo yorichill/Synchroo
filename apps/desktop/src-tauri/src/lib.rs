@@ -1,4 +1,5 @@
 mod commands;
+mod settings;
 
 use tracing_subscriber::EnvFilter;
 
@@ -18,6 +19,15 @@ pub fn run() {
             commands::stop_server,
             commands::get_session_state,
             commands::list_sessions,
+            commands::get_settings,
+            commands::save_settings,
+            commands::add_manual_game,
+            commands::remove_manual_game,
+            commands::network_info,
+            commands::list_history,
+            commands::resume_session,
+            commands::read_spoiler,
+            commands::open_session_folder,
         ])
         .run(tauri::generate_context!())
         .expect("error running Synchro");

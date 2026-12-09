@@ -10,6 +10,7 @@ steam_app_id: 1245620
 archipelago_compatible: true
 archipelago_name: "Elden Ring"
 generator: archipelago
+death_link_option: "death_link"
 notes: "Hors ligne uniquement (Easy Anti-Cheat désactivé). Le monde eldenring.apworld doit être dans custom_worlds d'Archipelago."
 
 # Written as the player's options in the Archipelago YAML.

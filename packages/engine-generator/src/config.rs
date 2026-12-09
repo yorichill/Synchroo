@@ -14,9 +14,16 @@ pub struct GameConfig {
     /// Game name the Archipelago client sends in `Connect`; defaults to `name`.
     #[serde(default)]
     pub archipelago_name: Option<String>,
+    /// Setup notes shown to the host (requirements, mods, ROMs…).
+    #[serde(default)]
+    pub notes: Option<String>,
     /// Who generates seeds for this game (see [`GeneratorKind`]).
     #[serde(default)]
     pub generator: GeneratorKind,
+    /// Name of the game's DeathLink option, set to true when the host turns DeathLink on.
+    /// None: the game has none, or its client turns it on itself.
+    #[serde(default)]
+    pub death_link_option: Option<String>,
     /// Player options written in the Archipelago YAML (`generator: archipelago`).
     #[serde(default)]
     pub archipelago_options: serde_yaml::Value,

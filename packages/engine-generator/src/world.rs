@@ -194,6 +194,15 @@ impl World {
         };
         let start = region_of(&config.start_region)?;
 
+        // A slot_data template with its own "options" (Archipelago imports) gets the
+        // player's options written over its defaults, so the game client sees them.
+        let mut slot_data = config.slot_data.clone();
+        if let Some(Value::Object(defaults)) = slot_data.get_mut("options") {
+            for (k, v) in overrides {
+                defaults.insert(k.clone(), v.clone());
+            }
+        }
+
         Ok(World {
             player,
             player_name: player_name.to_string(),
@@ -210,7 +219,7 @@ impl World {
             options,
             start_tokens,
             start_items,
-            slot_data: config.slot_data.clone(),
+            slot_data,
             datapackage: config.datapackage.clone(),
         })
     }

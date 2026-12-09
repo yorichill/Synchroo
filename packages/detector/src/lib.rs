@@ -20,6 +20,8 @@ pub enum LauncherType {
     RetroArch,
     Project64,
     Native,
+    /// Added by hand in the library.
+    Manual,
 }
 
 pub fn detect_all() -> Vec<DetectedGame> {

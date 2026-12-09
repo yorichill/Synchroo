@@ -457,3 +457,115 @@ async fn progress_survives_a_restart() {
     assert_eq!(connected["checked_locations"], json!([100]));
     server.stop().await;
 }
+
+#[tokio::test]
+async fn overlay_serves_the_page_and_the_room_state() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let data =
+        net_server::MultiData::from_json(include_str!("../examples/demo-multidata.json")).unwrap();
+    let server = net_server::SynchroServer::bind(([127, 0, 0, 1], 0).into(), data, None)
+        .await
+        .unwrap()
+        .spawn()
+        .unwrap();
+    let overlay =
+        net_server::overlay::spawn_overlay(([127, 0, 0, 1], 0).into(), server.room.clone())
+            .await
+            .unwrap();
+    async fn get(addr: std::net::SocketAddr, path: &str) -> String {
+        let mut s = tokio::net::TcpStream::connect(addr).await.unwrap();
+        s.write_all(format!("GET {path} HTTP/1.1\r\nHost: x\r\n\r\n").as_bytes())
+            .await
+            .unwrap();
+        let mut out = String::new();
+        s.read_to_string(&mut out).await.unwrap();
+        out
+    }
+    let page = get(overlay.addr, "/?events=3").await;
+    assert!(page.starts_with("HTTP/1.1 200"));
+    assert!(page.contains("SYNCHRO"));
+    let state = get(overlay.addr, "/state.json").await;
+    let body = state.split("\r\n\r\n").nth(1).unwrap();
+    let json: serde_json::Value = serde_json::from_str(body).unwrap();
+    assert!(json["players"].as_array().unwrap().len() >= 2);
+    assert!(json["hints"].is_array());
+    assert!(get(overlay.addr, "/nope").await.starts_with("HTTP/1.1 404"));
+    overlay.stop().await;
+    server.stop().await;
+}
+
+/// Next CommandResult text.
+async fn command_result(c: &mut Client) -> String {
+    let p = c.expect("PrintJSON").await;
+    if p["type"] == "CommandResult" {
+        return p["data"][0]["text"].as_str().unwrap().to_string();
+    }
+    Box::pin(command_result(c)).await
+}
+
+#[tokio::test]
+async fn chat_commands() {
+    let server = start(None).await;
+    let mut alice = Client::connect(&server, "Alice", "Hollow Knight", 7).await;
+
+    // no points yet: a hint costs 1 (10% of 3 locations, at least 1)
+    alice
+        .send(json!({"cmd": "Say", "text": "!hint crystal"}))
+        .await;
+    assert!(command_result(&mut alice)
+        .await
+        .contains("Not enough hint points"));
+
+    // one check gives a point; the hint names Bob's Chest
+    alice
+        .send(json!({"cmd": "LocationChecks", "locations": [101]}))
+        .await;
+    alice.expect("RoomUpdate").await;
+    alice
+        .send(json!({"cmd": "Say", "text": "!hint crystal"}))
+        .await;
+    let points = alice.expect("RoomUpdate").await;
+    assert_eq!(points["hint_points"], 0);
+    let snapshot = server.room.lock().await.snapshot();
+    assert_eq!(snapshot.hints.len(), 1);
+    assert_eq!(snapshot.hints[0].item, "Crystal Heart");
+    assert_eq!(snapshot.hints[0].location, "Chest");
+    assert_eq!(snapshot.hints[0].finder, "Bob");
+
+    alice
+        .send(json!({"cmd": "Say", "text": "!hint Nothing Like It"}))
+        .await;
+    assert!(command_result(&mut alice).await.contains("No item called"));
+
+    // remaining is "goal": only after the goal
+    alice
+        .send(json!({"cmd": "Say", "text": "!remaining"}))
+        .await;
+    assert!(command_result(&mut alice).await.contains("not allowed"));
+
+    // release is "auto": only after the goal
+    alice.send(json!({"cmd": "Say", "text": "!release"})).await;
+    assert!(command_result(&mut alice).await.contains("not allowed"));
+
+    alice.send(json!({"cmd": "Say", "text": "!players"})).await;
+    let players = command_result(&mut alice).await;
+    assert!(
+        players.contains("Alice (Hollow Knight): connected, 1/3 checks"),
+        "{players}"
+    );
+    assert!(players.contains("Bob (Test Game): offline"), "{players}");
+
+    // after the goal, !remaining lists what is still out there
+    alice
+        .send(json!({"cmd": "StatusUpdate", "status": 30}))
+        .await;
+    alice
+        .send(json!({"cmd": "Say", "text": "!remaining"}))
+        .await;
+    let left = command_result(&mut alice).await;
+    assert!(
+        left.contains("Crystal Heart") || left.contains("No items left"),
+        "{left}"
+    );
+    server.stop().await;
+}

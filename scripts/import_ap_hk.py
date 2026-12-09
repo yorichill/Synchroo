@@ -253,6 +253,7 @@ def main(out_path):
         "platform": "steam",
         "steam_app_id": 367520,
         "archipelago_name": "Hollow Knight",
+        "death_link_option": "DeathLink",
         "start_region": "Menu",
         "goal": GOAL,
         "start_inventory": [i.name for i in precollected],

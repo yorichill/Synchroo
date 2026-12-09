@@ -42,6 +42,22 @@ pub struct RoomSnapshot {
     pub players: Vec<PlayerSnapshot>,
     /// Latest messages, oldest first, with names resolved.
     pub events: Vec<LogEntry>,
+    /// Every hint given so far, with names resolved.
+    #[serde(default)]
+    pub hints: Vec<HintView>,
+}
+
+/// A hint as the launcher shows it.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct HintView {
+    /// Player whose world holds the item.
+    pub finder: String,
+    /// Player the item is for.
+    pub receiver: String,
+    pub item: String,
+    pub location: String,
+    pub entrance: String,
+    pub found: bool,
 }
 
 /// A broadcast message rendered as plain text for the launcher and the overlay.
@@ -166,6 +182,31 @@ impl Room {
                 })
                 .collect(),
             events: self.log.iter().cloned().collect(),
+            hints: self
+                .state
+                .hints
+                .iter()
+                .map(|h| {
+                    let finder_game = self.slot_game(h.finding_player);
+                    let receiver_game = self.slot_game(h.receiving_player);
+                    HintView {
+                        finder: self.slot_name(h.finding_player),
+                        receiver: self.slot_name(h.receiving_player),
+                        item: self
+                            .item_names
+                            .get(&(receiver_game, h.item))
+                            .cloned()
+                            .unwrap_or_else(|| h.item.to_string()),
+                        location: self
+                            .location_names
+                            .get(&(finder_game, h.location))
+                            .cloned()
+                            .unwrap_or_else(|| h.location.to_string()),
+                        entrance: h.entrance.clone(),
+                        found: h.found,
+                    }
+                })
+                .collect(),
         }
     }
 
@@ -256,7 +297,7 @@ impl Room {
                     ClientPacket::LocationScouts(s) => self.on_scouts(id, slot, s),
                     ClientPacket::CreateHints(h) => self.on_create_hints(id, slot, h),
                     ClientPacket::StatusUpdate(s) => self.on_status(slot, s.status),
-                    ClientPacket::Say(s) => self.on_say(slot, s.text),
+                    ClientPacket::Say(s) => self.on_say(id, slot, s.text),
                     ClientPacket::Bounce(b) => self.on_bounce(slot, b),
                     ClientPacket::Get(g) => self.on_get(id, g),
                     ClientPacket::Set(s) => self.on_set(id, slot, s),
@@ -577,16 +618,241 @@ impl Room {
         }
     }
 
-    fn on_say(&mut self, slot: u32, text: String) {
+    fn on_say(&mut self, id: ClientId, slot: u32, text: String) {
         let name = self.slot_name(slot);
         self.broadcast_text(PrintJson {
             data: vec![JsonMessagePart::text(format!("{name}: {text}"))],
             msg_type: Some("Chat".into()),
             team: Some(TEAM),
             slot: Some(slot),
-            message: Some(text),
+            message: Some(text.clone()),
             ..Default::default()
         });
+        if let Some(command) = text.trim().strip_prefix('!') {
+            self.on_command(id, slot, command);
+        }
+    }
+
+    // ── Chat commands (as Archipelago's server: !hint, !release, …) ─────────
+
+    fn reply(&self, id: ClientId, text: impl Into<String>) {
+        self.send(
+            id,
+            ServerPacket::PrintJson(PrintJson {
+                data: vec![JsonMessagePart::text(text)],
+                msg_type: Some("CommandResult".into()),
+                ..Default::default()
+            }),
+        );
+    }
+
+    fn on_command(&mut self, id: ClientId, slot: u32, command: &str) {
+        let (name, args) = command.split_once(' ').unwrap_or((command, ""));
+        let args = args.trim();
+        match name.to_ascii_lowercase().as_str() {
+            "help" => self.reply(
+                id,
+                "Commands: !hint [item], !release, !collect, !remaining, !players, !status",
+            ),
+            "hint" => self.command_hint(id, slot, args),
+            "release" => {
+                if self.allowed(self.multidata.options.release, slot) {
+                    self.release(slot);
+                    self.reply(id, "Released the items left in your world.");
+                } else {
+                    self.reply(id, "Release is not allowed now.");
+                }
+            }
+            "collect" => {
+                if self.allowed(self.multidata.options.collect, slot) {
+                    self.collect(slot);
+                    self.reply(id, "Collected your items from the other worlds.");
+                } else {
+                    self.reply(id, "Collect is not allowed now.");
+                }
+            }
+            "remaining" => self.command_remaining(id, slot),
+            "players" | "status" => {
+                let lines: Vec<String> = self
+                    .snapshot()
+                    .players
+                    .iter()
+                    .map(|p| {
+                        let state = if p.status >= client_status::GOAL {
+                            "goal"
+                        } else if p.connected {
+                            "connected"
+                        } else {
+                            "offline"
+                        };
+                        format!(
+                            "{} ({}): {state}, {}/{} checks",
+                            p.name, p.game, p.checked, p.total_locations
+                        )
+                    })
+                    .collect();
+                self.reply(id, lines.join("\n"));
+            }
+            other => self.reply(id, format!("Unknown command !{other}. Try !help.")),
+        }
+    }
+
+    /// Permission bits: 0b001 always, 0b010 after the goal.
+    fn allowed(&self, mode: u8, slot: u32) -> bool {
+        mode & permission::ENABLED != 0
+            || (mode & permission::GOAL != 0
+                && self.state.slots[&slot].status >= client_status::GOAL)
+    }
+
+    /// Hint points one hint costs: `hint_cost`% of the slot's locations, at least 1.
+    fn hint_price(&self, slot: u32) -> u32 {
+        let cost = self.multidata.options.hint_cost;
+        if cost == 0 {
+            return 0;
+        }
+        let total = self.multidata.locations.get(&slot).map_or(0, |l| l.len()) as u32;
+        (cost * total / 100).max(1)
+    }
+
+    fn command_hint(&mut self, id: ClientId, slot: u32, query: &str) {
+        let price = self.hint_price(slot);
+        let points = self.state.slots[&slot].hint_points;
+        if query.is_empty() {
+            let mine = self
+                .state
+                .hints
+                .iter()
+                .filter(|h| h.receiving_player == slot || h.finding_player == slot)
+                .count();
+            self.reply(
+                id,
+                format!("You have {points} hint points; a hint costs {price}. {mine} hint(s) so far. Use !hint <item>."),
+            );
+            return;
+        }
+        let game = self.slot_game(slot);
+        let Some(names) = self.multidata.datapackage.get(&game) else {
+            self.reply(id, "No item names for your game.");
+            return;
+        };
+        let wanted = query.to_lowercase();
+        let exact: Vec<(&String, &i64)> = names
+            .item_name_to_id
+            .iter()
+            .filter(|(n, _)| n.to_lowercase() == wanted)
+            .collect();
+        let matches = if exact.is_empty() {
+            names
+                .item_name_to_id
+                .iter()
+                .filter(|(n, _)| n.to_lowercase().contains(&wanted))
+                .collect()
+        } else {
+            exact
+        };
+        let (item_name, item) = match matches.as_slice() {
+            [(n, i)] => ((*n).clone(), **i),
+            [] => {
+                self.reply(id, format!("No item called \"{query}\" in {game}."));
+                return;
+            }
+            many => {
+                let names: Vec<&str> = many.iter().take(8).map(|(n, _)| n.as_str()).collect();
+                self.reply(id, format!("Which one? {}", names.join(", ")));
+                return;
+            }
+        };
+        // every copy of the item for this slot, not found yet
+        let mut spots: Vec<(u32, i64)> = self
+            .multidata
+            .locations
+            .iter()
+            .flat_map(|(finder, locs)| {
+                locs.iter()
+                    .filter(|(_, p)| p.player == slot && p.item == item)
+                    .map(move |(l, _)| (*finder, *l))
+            })
+            .filter(|(finder, l)| !self.state.slots[finder].checked.contains(l))
+            .collect();
+        if spots.is_empty() {
+            self.reply(id, format!("{item_name}: none left to find."));
+            return;
+        }
+        let known = |h: &Hint, f: u32, l: i64| h.finding_player == f && h.location == l;
+        let already: Vec<(u32, i64)> = spots
+            .iter()
+            .copied()
+            .filter(|(f, l)| self.state.hints.iter().any(|h| known(h, *f, *l)))
+            .collect();
+        spots.retain(|s| !already.contains(s));
+        let Some(&(finder, loc)) = spots.first() else {
+            // all copies already hinted: show them again for free
+            for (finder, loc) in already {
+                self.add_hints(finder, vec![loc], false);
+            }
+            return;
+        };
+        if points < price {
+            self.reply(
+                id,
+                format!("Not enough hint points: you have {points}, a hint costs {price}."),
+            );
+            return;
+        }
+        self.state
+            .slots
+            .get_mut(&slot)
+            .expect("slot state")
+            .hint_points -= price;
+        self.add_hints(finder, vec![loc], false);
+        self.notify_room_points(slot);
+    }
+
+    fn notify_room_points(&mut self, slot: u32) {
+        let points = self.state.slots[&slot].hint_points;
+        self.send_to_slot(
+            slot,
+            ServerPacket::RoomUpdate(RoomUpdate {
+                hint_points: Some(points),
+                ..Default::default()
+            }),
+        );
+        self.save();
+    }
+
+    fn command_remaining(&mut self, id: ClientId, slot: u32) {
+        if !self.allowed(self.multidata.options.remaining, slot) {
+            self.reply(id, "!remaining is not allowed now.");
+            return;
+        }
+        let game = self.slot_game(slot);
+        let mut left: Vec<String> = self
+            .multidata
+            .locations
+            .iter()
+            .flat_map(|(finder, locs)| {
+                locs.iter()
+                    .filter(|(l, p)| {
+                        p.player == slot && !self.state.slots[finder].checked.contains(l)
+                    })
+                    .map(|(_, p)| p.item)
+            })
+            .map(|item| {
+                self.item_names
+                    .get(&(game.clone(), item))
+                    .cloned()
+                    .unwrap_or_else(|| item.to_string())
+            })
+            .collect();
+        left.sort();
+        if left.is_empty() {
+            self.reply(id, "No items left for you in any world.");
+        } else {
+            self.reply(
+                id,
+                format!("{} item(s) left: {}", left.len(), left.join(", ")),
+            );
+        }
     }
 
     fn on_bounce(&mut self, _slot: u32, b: Bounce) {

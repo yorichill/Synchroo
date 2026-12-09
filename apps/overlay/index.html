@@ -1,12 +1,75 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fr">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Synchro Overlay</title>
-  </head>
-  <body style="margin: 0; background: transparent">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<title>Synchro — overlay</title>
+<style>
+  html, body { margin: 0; background: transparent; }
+  body { font-family: Inter, system-ui, sans-serif; color: #e8e8f0; padding: 8px; }
+  .box { background: rgba(15,15,19,0.85); border: 1px solid rgba(124,106,247,0.3);
+         border-radius: 8px; padding: 12px 16px; min-width: 260px; max-width: 340px; }
+  .title { font-size: 11px; font-weight: 700; letter-spacing: 2px; color: #7c6af7; margin-bottom: 10px; }
+  .player { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 13px; }
+  .dot { font-size: 10px; }
+  .game { margin-left: auto; font-size: 11px; color: #8888aa; }
+  .bar { height: 3px; background: rgba(255,255,255,0.08); border-radius: 2px; margin: 0 0 7px 18px; }
+  .bar > div { height: 100%; background: #7c6af7; border-radius: 2px; }
+  .events { border-top: 1px solid rgba(255,255,255,0.08); padding-top: 8px; margin-top: 4px; }
+  .event { font-size: 11px; color: #c8c8e0; margin-bottom: 3px; }
+  .muted { font-size: 12px; color: #8888aa; }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="title">SYNCHRO</div>
+  <div id="players"><div class="muted">Connexion au serveur…</div></div>
+  <div id="events" class="events" hidden></div>
+</div>
+<script>
+  // Options in the URL: ?events=6 (lines shown), ?kinds=ItemSend,Goal (filter)
+  const params = new URLSearchParams(location.search);
+  const maxEvents = Number(params.get("events") || 5);
+  const kinds = (params.get("kinds") || "ItemSend,Goal,Countdown,Hint,Join,Part,Chat").split(",");
+  const GOAL = 30;
+
+  function color(p) {
+    if (p.status === GOAL) return "#7c6af7";
+    return p.connected ? "#4ade80" : "#888";
+  }
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  async function refresh() {
+    try {
+      const r = await fetch("/state.json", { cache: "no-store" });
+      const s = await r.json();
+      const players = document.getElementById("players");
+      players.replaceChildren();
+      for (const p of s.players) {
+        const row = el("div", "player");
+        const dot = el("span", "dot", "●");
+        dot.style.color = color(p);
+        row.append(dot, el("span", "", p.name), el("span", "game", p.game));
+        const bar = el("div", "bar");
+        const fill = el("div");
+        fill.style.width = (p.total_locations ? (100 * p.checked / p.total_locations) : 0) + "%";
+        bar.append(fill);
+        players.append(row, bar);
+      }
+      if (!s.players.length) players.append(el("div", "muted", "En attente de joueurs…"));
+      const events = s.events.filter((e) => kinds.includes(e.kind)).slice(-maxEvents).reverse();
+      const box = document.getElementById("events");
+      box.hidden = events.length === 0;
+      box.replaceChildren(...events.map((e) => el("div", "event", e.text)));
+    } catch {
+      document.getElementById("players").replaceChildren(el("div", "muted", "Serveur Synchro injoignable"));
+    }
+  }
+  refresh();
+  setInterval(refresh, 1000);
+</script>
+</body>
 </html>
