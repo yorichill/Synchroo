@@ -1,5 +1,6 @@
 pub mod emulator;
 pub mod steam;
+pub mod stores;
 
 use serde::{Deserialize, Serialize};
 
@@ -20,13 +21,32 @@ pub enum LauncherType {
     RetroArch,
     Project64,
     Native,
+    Epic,
+    Gog,
     /// Added by hand in the library.
     Manual,
 }
 
-pub fn detect_all() -> Vec<DetectedGame> {
+/// Which sources to look in.
+#[derive(Debug, Clone, Default)]
+pub struct Sources {
+    pub steam: bool,
+    pub epic: bool,
+    pub gog: bool,
+    /// (game id, name) of every catalogue game, for matching store titles.
+    pub catalogue: Vec<(String, String)>,
+}
+
+pub fn detect_all(sources: &Sources) -> Vec<DetectedGame> {
     let mut games = vec![];
-    games.extend(steam::detect());
-    games.extend(emulator::detect());
+    if sources.steam {
+        games.extend(steam::detect());
+    }
+    if sources.epic {
+        games.extend(stores::detect_epic(&sources.catalogue));
+    }
+    if sources.gog {
+        games.extend(stores::detect_gog(&sources.catalogue));
+    }
     games
 }

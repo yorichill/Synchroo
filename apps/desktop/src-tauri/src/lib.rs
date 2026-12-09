@@ -1,5 +1,6 @@
 mod commands;
 mod settings;
+mod updates;
 mod worlds;
 
 use tracing_subscriber::EnvFilter;
@@ -12,6 +13,7 @@ pub fn run() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(commands::AppState::default())
         .invoke_handler(tauri::generate_handler![
             commands::detect_games,
@@ -32,7 +34,9 @@ pub fn run() {
             commands::list_worlds,
             commands::install_world,
             commands::open_url,
-            commands::steam_status,
+            commands::connections_status,
+            updates::check_update,
+            updates::install_update,
         ])
         .run(tauri::generate_context!())
         .expect("error running Synchro");

@@ -1,5 +1,6 @@
 import { Routes, Route } from "react-router-dom";
 import Sidebar from "./components/Sidebar";
+import UpdateBanner from "./components/UpdateBanner";
 import LibraryPage from "./pages/LibraryPage";
 import SessionPage from "./pages/SessionPage";
 import CreateSessionPage from "./pages/CreateSessionPage";
@@ -28,6 +29,7 @@ export default function App() {
     >
       <Sidebar />
       <main style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+        <UpdateBanner />
         <Routes>
           <Route path="/" element={<LibraryPage />} />
           <Route path="/session/new" element={<CreateSessionPage />} />

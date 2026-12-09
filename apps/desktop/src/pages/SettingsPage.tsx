@@ -1,19 +1,22 @@
 import { useEffect, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Btn, Col, inputStyle, Notice, Row, SettingRow, SettingsGroup, Shell, Toggle } from "../ui/primitives";
 import { type Settings } from "../lib/api";
 import { errorMessage } from "../lib/session";
 import { useSettings } from "../lib/settings";
 import { GAMES } from "../data/games";
 import WorldsPanel from "../components/WorldsPanel";
+import ConnectionsSettings from "../components/ConnectionsSettings";
+import UpdateCheck from "../components/UpdateCheck";
 
-const SECTIONS = ["Général", "Réseau", "Archipelago", "Overlay OBS", "Jeux ajoutés"] as const;
+const SECTIONS = ["Général", "Connexions", "Réseau", "Archipelago", "Overlay OBS", "Jeux ajoutés"] as const;
 type SectionName = (typeof SECTIONS)[number];
 
 export default function SettingsPage() {
   const { settings, update } = useSettings();
-  const [active, setActive] = useState<SectionName>("Général");
+  const [params] = useSearchParams();
+  const [active, setActive] = useState<SectionName>(params.get("section") === "connexions" ? "Connexions" : "Général");
   const [draft, setDraft] = useState<Settings>(settings);
   const [message, setMessage] = useState<{ kind: "error" | "success"; text: string } | null>(null);
   const [version, setVersion] = useState("");
@@ -89,6 +92,9 @@ export default function SettingsPage() {
                   </select>
                 </SettingRow>
               </SettingsGroup>
+              <SettingsGroup title="Mises à jour">
+                <UpdateCheck />
+              </SettingsGroup>
               <SettingsGroup title="Identité">
                 <SettingRow label="Pseudo" sub="Proposé comme nom de slot quand tu rejoins une session">
                   <input
@@ -100,6 +106,14 @@ export default function SettingsPage() {
                 </SettingRow>
               </SettingsGroup>
             </>
+          )}
+
+          {active === "Connexions" && (
+            <ConnectionsSettings
+              value={draft.connections}
+              onChange={(c) => set("connections", c)}
+              savedKey={JSON.stringify(settings.connections)}
+            />
           )}
 
           {active === "Réseau" && (

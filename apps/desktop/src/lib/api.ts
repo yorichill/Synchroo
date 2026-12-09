@@ -8,6 +8,24 @@ export interface ManualGame {
   install_path: string;
 }
 
+export type EmulatorKind = "biz_hawk" | "retro_arch" | "cemu" | "ryujinx" | "dolphin" | "project64" | "pcsx2";
+
+export interface Connections {
+  steam: boolean;
+  steam_account: boolean;
+  epic: boolean;
+  gog: boolean;
+  emulators: { kind: EmulatorKind; path: string }[];
+}
+
+export interface FoundEmulator {
+  kind: EmulatorKind;
+  name: string;
+  systems: string;
+  path: string | null;
+  manual: boolean;
+}
+
 export interface Settings {
   theme: "dark" | "light" | "system";
   display_name: string;
@@ -16,6 +34,7 @@ export interface Settings {
   overlay_enabled: boolean;
   overlay_port: number;
   manual_games: ManualGame[];
+  connections: Connections;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -26,6 +45,7 @@ export const DEFAULT_SETTINGS: Settings = {
   overlay_enabled: true,
   overlay_port: 38283,
   manual_games: [],
+  connections: { steam: true, steam_account: false, epic: true, gog: true, emulators: [] },
 };
 
 export interface DetectedGame {
@@ -103,6 +123,18 @@ export interface SteamStatus {
   games: SteamGame[];
 }
 
+export interface ConnectionsStatus {
+  /** null when the Steam connection is off. */
+  steam: SteamStatus | null;
+  emulators: FoundEmulator[];
+}
+
+export interface UpdateInfo {
+  current: string;
+  available: string | null;
+  notes: string | null;
+}
+
 export const api = {
   getSettings: () => invoke<Settings>("get_settings"),
   saveSettings: (settings: Settings) => invoke<Settings>("save_settings", { settings }),
@@ -124,7 +156,9 @@ export const api = {
   listWorlds: () => invoke<WorldsReport>("list_worlds"),
   installWorld: (gameId: string) => invoke<WorldsReport>("install_world", { gameId }),
   openUrl: (url: string) => invoke<void>("open_url", { url }),
-  steamStatus: () => invoke<SteamStatus>("steam_status"),
+  connectionsStatus: () => invoke<ConnectionsStatus>("connections_status"),
+  checkUpdate: () => invoke<UpdateInfo>("check_update"),
+  installUpdate: () => invoke<void>("install_update"),
 };
 
 /** A random seed for a new session (fits in JavaScript numbers and in Rust u64). */

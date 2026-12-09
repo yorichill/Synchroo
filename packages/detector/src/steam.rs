@@ -44,7 +44,7 @@ pub struct SteamStatus {
 }
 
 pub fn detect() -> Vec<DetectedGame> {
-    status()
+    status(false)
         .games
         .into_iter()
         .filter_map(|g| {
@@ -58,7 +58,8 @@ pub fn detect() -> Vec<DetectedGame> {
         .collect()
 }
 
-pub fn status() -> SteamStatus {
+/// Steam on this PC. The account and its games are read only with `use_account`.
+pub fn status(use_account: bool) -> SteamStatus {
     let Ok(steam_dir) = steamlocate::SteamDir::locate() else {
         return SteamStatus {
             steam_found: false,
@@ -67,7 +68,11 @@ pub fn status() -> SteamStatus {
         };
     };
     let root = steam_dir.path();
-    let account = read_account(root);
+    let account = if use_account {
+        read_account(root)
+    } else {
+        None
+    };
     let account_apps = account
         .as_ref()
         .map(|a| read_account_apps(root, &a.steam_id))

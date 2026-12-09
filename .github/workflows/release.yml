@@ -1,0 +1,41 @@
+# Publishes a Synchro version that installed copies pick up as an in-app update.
+# Run it by publishing a GitHub release (tag vX.Y.Z, same as the version in
+# apps/desktop/src-tauri/tauri.conf.json), or from the Actions tab.
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Build & publish (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        with:
+          projectPath: apps/desktop
+          args: --config src-tauri/tauri.release.conf.json
+          releaseId: ${{ github.event.release.id }}
+          tagName: ${{ github.event_name == 'workflow_dispatch' && 'v__VERSION__' || '' }}
+          releaseName: Synchro v__VERSION__
+          releaseDraft: false
+          includeUpdaterJson: true

@@ -22,6 +22,39 @@ pub struct Settings {
     pub overlay_port: u16,
     /// Games added by hand in the library.
     pub manual_games: Vec<ManualGame>,
+    /// Where Synchro looks for games, each one the user's choice.
+    pub connections: Connections,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Connections {
+    /// Detect games installed with Steam.
+    pub steam: bool,
+    /// Also read the Steam account signed in on this PC (name, games it holds).
+    pub steam_account: bool,
+    pub epic: bool,
+    pub gog: bool,
+    /// Emulator folders given by hand (the usual folders are searched anyway).
+    pub emulators: Vec<ManualEmulator>,
+}
+
+impl Default for Connections {
+    fn default() -> Self {
+        Self {
+            steam: true,
+            steam_account: false,
+            epic: true,
+            gog: true,
+            emulators: Vec::new(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ManualEmulator {
+    pub kind: detector::emulator::EmulatorKind,
+    pub path: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -40,6 +73,7 @@ impl Default for Settings {
             overlay_enabled: true,
             overlay_port: DEFAULT_OVERLAY_PORT,
             manual_games: Vec::new(),
+            connections: Connections::default(),
         }
     }
 }
@@ -66,6 +100,14 @@ impl Settings {
         }
         if self.default_port == 0 || self.overlay_port == 0 {
             return Err("Les ports doivent être entre 1 et 65535.".into());
+        }
+        let emulators = &self.connections.emulators;
+        if emulators
+            .iter()
+            .enumerate()
+            .any(|(i, e)| emulators[..i].iter().any(|o| o.kind == e.kind))
+        {
+            return Err("Un seul dossier par émulateur.".into());
         }
         if self.default_port == self.overlay_port {
             return Err("Le port de l'overlay doit être différent de celui du serveur.".into());
@@ -101,6 +143,8 @@ mod tests {
         let s: Settings = serde_json::from_str(r#"{"theme":"light"}"#).unwrap();
         assert_eq!(s.default_port, DEFAULT_PORT);
         assert!(s.overlay_enabled);
+        assert!(s.connections.steam);
+        assert!(!s.connections.steam_account, "the Steam account is opt-in");
     }
 
     #[test]

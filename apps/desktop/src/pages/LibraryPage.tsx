@@ -14,6 +14,8 @@ const LAUNCHER_LABEL: Record<string, string> = {
   retro_arch: "RetroArch",
   project64: "Project64",
   native: "PC",
+  epic: "Epic Games",
+  gog: "GOG",
   manual: "Ajouté à la main",
 };
 
@@ -24,14 +26,14 @@ export default function LibraryPage() {
   const [adding, setAdding] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
-  const { replace } = useSettings();
+  const { settings, replace, update } = useSettings();
 
   const detect = useCallback(() => {
     setLoading(true);
     setError(null);
     Promise.all([
       api.detectGames().then(setGames),
-      api.steamStatus().then(setSteam).catch(() => setSteam(null)),
+      api.connectionsStatus().then((c) => setSteam(c.steam)).catch(() => setSteam(null)),
     ])
       .catch((e) => {
         setGames([]);
@@ -69,7 +71,19 @@ export default function LibraryPage() {
     >
       <Col gap={16}>
         {error && <Notice>{error}</Notice>}
-        {!loading && <SteamBanner steam={steam} />}
+        {!loading && (
+          <SteamBanner
+            steam={steam}
+            onConnect={async () => {
+              try {
+                await update({ connections: { ...settings.connections, steam_account: true } });
+                detect();
+              } catch (e) {
+                setError(errorMessage(e));
+              }
+            }}
+          />
+        )}
         {adding !== null && (
           <AddGameForm
             initialGameId={adding}
@@ -133,17 +147,42 @@ const STATE: Record<Availability, { label: string; variant: "success" | "warning
   missing: { label: "Pas trouvé", variant: "muted" },
 };
 
-function SteamBanner({ steam }: { steam: SteamStatus | null }) {
+function SteamBanner({ steam, onConnect }: { steam: SteamStatus | null; onConnect: () => void }) {
+  const navigate = useNavigate();
+  const { settings } = useSettings();
+  if (!settings.connections.steam) {
+    return (
+      <Notice kind="info">
+        La connexion Steam est désactivée.{" "}
+        <a href="#" onClick={(e) => { e.preventDefault(); navigate("/settings?section=connexions"); }} style={{ color: "inherit" }}>
+          Gérer les connexions
+        </a>
+      </Notice>
+    );
+  }
   if (!steam?.steam_found) {
     return <Notice kind="info">Steam n'est pas installé sur ce PC (ou introuvable) : les jeux Steam ne peuvent pas être détectés.</Notice>;
   }
+  if (!settings.connections.steam_account) {
+    return (
+      <Notice kind="info">
+        <Row gap={12} style={{ justifyContent: "space-between" }}>
+          <span>
+            Facultatif : connecte ton compte Steam pour voir aussi les jeux de ton compte qui ne sont pas installés.
+            Synchro lit seulement le compte ouvert dans Steam sur ce PC, sans mot de passe.
+          </span>
+          <Btn variant="primary" size="sm" onClick={onConnect}>Connecter mon compte Steam</Btn>
+        </Row>
+      </Notice>
+    );
+  }
   if (!steam.account) {
-    return <Notice kind="info">Steam est installé, mais aucun compte n'y est connecté. Ouvre Steam et connecte-toi, puis relance la détection.</Notice>;
+    return <Notice kind="info">Aucun compte n'est ouvert dans Steam sur ce PC. Ouvre Steam et connecte-toi, puis relance la détection.</Notice>;
   }
   const name = steam.account.persona_name || steam.account.account_name;
   return (
     <Notice kind="success">
-      Compte Steam connecté automatiquement : {name}. Les jeux de ton compte sont reconnus sans mot de passe, depuis Steam sur ce PC.
+      Compte Steam connecté : {name}. Tu peux le déconnecter dans Paramètres, Connexions.
     </Notice>
   );
 }

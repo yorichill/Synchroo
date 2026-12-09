@@ -85,7 +85,17 @@ pub async fn save_settings(app: tauri::AppHandle, settings: Settings) -> Result<
 #[tauri::command]
 pub async fn detect_games(app: tauri::AppHandle) -> Result<Vec<DetectedGame>, String> {
     let settings = Settings::load(&data_dir(&app)?);
-    let mut games = tokio::task::spawn_blocking(detector::detect_all)
+    let c = &settings.connections;
+    let sources = detector::Sources {
+        steam: c.steam,
+        epic: c.epic,
+        gog: c.gog,
+        catalogue: game_configs()?
+            .into_iter()
+            .map(|g| (g.game_id, g.name))
+            .collect(),
+    };
+    let mut games = tokio::task::spawn_blocking(move || detector::detect_all(&sources))
         .await
         .map_err(|e| e.to_string())?;
     games.extend(manual_games(&settings.manual_games)?);
@@ -241,12 +251,28 @@ pub async fn open_url(url: String) -> Result<(), String> {
     cmd.spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
-/// The Steam account signed in on this PC and the Synchro games it holds.
+#[derive(Debug, Serialize)]
+pub struct ConnectionsStatus {
+    /// None when the Steam connection is off.
+    pub steam: Option<detector::steam::SteamStatus>,
+    pub emulators: Vec<detector::emulator::FoundEmulator>,
+}
+
+/// What each connection finds on this PC, as the user set them up.
 #[tauri::command]
-pub async fn steam_status() -> Result<detector::steam::SteamStatus, String> {
-    tokio::task::spawn_blocking(detector::steam::status)
-        .await
-        .map_err(|e| e.to_string())
+pub async fn connections_status(app: tauri::AppHandle) -> Result<ConnectionsStatus, String> {
+    let c = Settings::load(&data_dir(&app)?).connections;
+    tokio::task::spawn_blocking(move || ConnectionsStatus {
+        steam: c.steam.then(|| detector::steam::status(c.steam_account)),
+        emulators: detector::emulator::find_all(
+            &c.emulators
+                .iter()
+                .map(|e| (e.kind, e.path.clone()))
+                .collect::<Vec<_>>(),
+        ),
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 // ── Network ─────────────────────────────────────────────────────────────────
