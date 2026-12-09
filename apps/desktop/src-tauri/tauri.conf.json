@@ -39,7 +39,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZBQTMwODJEQkRBRTk2NTQKUldSVWxxNjlMUWlqYXU2VTFRcTdnVFNxQ2VsNWtZN2hOcnVpVWptQS9kdlZ5djAyZDFtVDZ4N1IK",
       "endpoints": [
         "https://github.com/yorichill/Synchroo/releases/latest/download/latest.json"
       ],
