@@ -52,7 +52,9 @@ export function useSettings() {
 }
 
 /** "dark" or "light" for a theme setting, following the system for "system". */
-export function useResolvedTheme(theme: Settings["theme"]): "dark" | "light" {
+export type ResolvedTheme = "dark" | "light" | "pastel" | "pastel-night";
+
+export function useResolvedTheme(theme: Settings["theme"]): ResolvedTheme {
   const query = "(prefers-color-scheme: light)";
   const [systemLight, setSystemLight] = useState(
     () => typeof window !== "undefined" && window.matchMedia?.(query).matches,

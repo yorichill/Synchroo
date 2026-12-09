@@ -13,6 +13,8 @@ export type EmulatorKind = "biz_hawk" | "retro_arch" | "cemu" | "ryujinx" | "dol
 export interface Connections {
   steam: boolean;
   steam_account: boolean;
+  /** SteamID64 of the account to use; "" = the last one signed in on this PC. */
+  steam_account_id: string;
   epic: boolean;
   gog: boolean;
   emulators: { kind: EmulatorKind; path: string }[];
@@ -27,7 +29,7 @@ export interface FoundEmulator {
 }
 
 export interface Settings {
-  theme: "dark" | "light" | "system";
+  theme: "dark" | "light" | "system" | "pastel" | "pastel-night";
   display_name: string;
   default_port: number;
   archipelago_dir: string;
@@ -45,7 +47,7 @@ export const DEFAULT_SETTINGS: Settings = {
   overlay_enabled: true,
   overlay_port: 38283,
   manual_games: [],
-  connections: { steam: true, steam_account: false, epic: true, gog: true, emulators: [] },
+  connections: { steam: true, steam_account: false, steam_account_id: "", epic: true, gog: true, emulators: [] },
 };
 
 export interface DetectedGame {
@@ -99,6 +101,7 @@ export interface WorldStatus {
   version: string;
   homepage: string;
   license: string;
+  url: string;
   state: WorldState;
 }
 
@@ -126,6 +129,7 @@ export interface SteamGame {
 export interface SteamStatus {
   steam_found: boolean;
   account: SteamAccount | null;
+  accounts: SteamAccount[];
   games: SteamGame[];
 }
 

@@ -39,12 +39,15 @@ pub struct SteamGame {
 #[derive(Debug, Clone, Serialize)]
 pub struct SteamStatus {
     pub steam_found: bool,
+    /// The account in use: the one chosen, or the last one signed in on this PC.
     pub account: Option<SteamAccount>,
+    /// Every account that has signed in to Steam on this PC.
+    pub accounts: Vec<SteamAccount>,
     pub games: Vec<SteamGame>,
 }
 
 pub fn detect() -> Vec<DetectedGame> {
-    status(false)
+    status(false, "")
         .games
         .into_iter()
         .filter_map(|g| {
@@ -58,20 +61,36 @@ pub fn detect() -> Vec<DetectedGame> {
         .collect()
 }
 
-/// Steam on this PC. The account and its games are read only with `use_account`.
-pub fn status(use_account: bool) -> SteamStatus {
+/// Steam on this PC. The account and its games are read only with `use_account`;
+/// `chosen` is a SteamID64 picked by the user, or empty for the last account signed in.
+pub fn status(use_account: bool, chosen: &str) -> SteamStatus {
     let Ok(steam_dir) = steamlocate::SteamDir::locate() else {
         return SteamStatus {
             steam_found: false,
             account: None,
+            accounts: vec![],
             games: vec![],
         };
     };
     let root = steam_dir.path();
-    let account = if use_account {
+    let accounts = read_accounts(root);
+    let account = if !use_account {
+        None
+    } else if chosen.trim().is_empty() {
         read_account(root)
     } else {
-        None
+        let id = chosen.trim();
+        Some(
+            accounts
+                .iter()
+                .find(|a| a.steam_id == id)
+                .cloned()
+                .unwrap_or(SteamAccount {
+                    steam_id: id.to_string(),
+                    account_name: String::new(),
+                    persona_name: String::new(),
+                }),
+        )
     };
     let account_apps = account
         .as_ref()
@@ -99,6 +118,7 @@ pub fn status(use_account: bool) -> SteamStatus {
     SteamStatus {
         steam_found: true,
         account,
+        accounts,
         games,
     }
 }
@@ -107,6 +127,34 @@ pub fn status(use_account: bool) -> SteamStatus {
 fn read_account(root: &Path) -> Option<SteamAccount> {
     let text = std::fs::read_to_string(root.join("config").join("loginusers.vdf")).ok()?;
     account_from_loginusers(&text)
+}
+
+fn read_accounts(root: &Path) -> Vec<SteamAccount> {
+    std::fs::read_to_string(root.join("config").join("loginusers.vdf"))
+        .map(|t| accounts_from_loginusers(&t))
+        .unwrap_or_default()
+}
+
+fn accounts_from_loginusers(text: &str) -> Vec<SteamAccount> {
+    let vdf = parse_vdf(text);
+    let Some(users) = vdf.get("users").and_then(Vdf::as_map) else {
+        return vec![];
+    };
+    users
+        .iter()
+        .filter_map(|(id, user)| {
+            let user = user.as_map()?;
+            Some(SteamAccount {
+                steam_id: id.clone(),
+                account_name: user.get("AccountName")?.as_str()?.to_string(),
+                persona_name: user
+                    .get("PersonaName")
+                    .and_then(Vdf::as_str)
+                    .unwrap_or("")
+                    .to_string(),
+            })
+        })
+        .collect()
 }
 
 fn account_from_loginusers(text: &str) -> Option<SteamAccount> {
@@ -313,6 +361,9 @@ mod tests {
         assert_eq!(account.steam_id, "76561198000000002");
         assert_eq!(account.account_name, "yori");
         assert_eq!(account.persona_name, "Yori \"le chill\"");
+        let all = accounts_from_loginusers(LOGINUSERS);
+        assert_eq!(all.len(), 2);
+        assert_eq!(all[0].account_name, "old_account");
     }
 
     #[test]

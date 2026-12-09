@@ -33,6 +33,8 @@ pub struct WorldStatus {
     pub version: String,
     pub homepage: String,
     pub license: String,
+    /// Direct download of the pinned file.
+    pub url: String,
     pub state: WorldState,
 }
 
@@ -81,6 +83,7 @@ pub fn report(settings: &Settings) -> Result<WorldsReport, String> {
                 file: world.file,
                 version: world.version,
                 homepage: world.homepage,
+                url: world.url,
                 license: world.license,
             })
         })

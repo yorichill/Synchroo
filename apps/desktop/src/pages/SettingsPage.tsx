@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Btn, Col, inputStyle, Notice, Row, SettingRow, SettingsGroup, Shell, Toggle } from "../ui/primitives";
-import { type Settings } from "../lib/api";
+import { api, type Settings } from "../lib/api";
 import { errorMessage } from "../lib/session";
 import { useSettings } from "../lib/settings";
 import { GAMES } from "../data/games";
@@ -29,6 +29,13 @@ export default function SettingsPage() {
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(settings);
   const set = <K extends keyof Settings>(key: K, value: Settings[K]) => setDraft((d) => ({ ...d, [key]: value }));
+
+  // the confirmation fades after a few seconds
+  useEffect(() => {
+    if (message?.kind !== "success") return;
+    const t = setTimeout(() => setMessage(null), 3000);
+    return () => clearTimeout(t);
+  }, [message]);
 
   const save = async () => {
     try {
@@ -63,7 +70,7 @@ export default function SettingsPage() {
           {SECTIONS.map((s) => (
             <button
               key={s}
-              onClick={() => setActive(s)}
+              onClick={() => { setActive(s); setMessage(null); }}
               style={{
                 textAlign: "left", padding: "8px 12px", borderRadius: 6, border: "none",
                 background: s === active ? "var(--color-accent-dim)" : "transparent",
@@ -80,7 +87,7 @@ export default function SettingsPage() {
           {active === "Général" && (
             <>
               <SettingsGroup title="Apparence">
-                <SettingRow label="Thème" sub="Clair, sombre ou celui du système">
+                <SettingRow label="Thème" sub="Sombre, clair, pastel, ou celui du système">
                   <select
                     value={draft.theme}
                     onChange={(e) => set("theme", e.target.value as Settings["theme"])}
@@ -89,6 +96,8 @@ export default function SettingsPage() {
                     <option value="dark">Sombre</option>
                     <option value="light">Clair</option>
                     <option value="system">Système</option>
+                    <option value="pastel">Pastel</option>
+                    <option value="pastel-night">Pastel nuit</option>
                   </select>
                 </SettingRow>
               </SettingsGroup>
@@ -137,6 +146,18 @@ export default function SettingsPage() {
                   style={{ ...inputStyle, width: 300, fontFamily: "var(--font-mono)" }}
                 />
               </SettingRow>
+              <SettingRow
+                label="Pas encore installé ?"
+                sub="Archipelago est gratuit. Installe-le puis laisse le champ vide : Synchro le trouve tout seul."
+              >
+                <Row gap={8}>
+                  <Btn variant="ghost" size="sm" onClick={() => set("archipelago_dir", "")}>Recherche automatique</Btn>
+                  <Btn size="sm" onClick={() => api.openUrl("https://github.com/ArchipelagoMW/Archipelago/releases/latest").catch(() => undefined)}>
+                    Télécharger Archipelago
+                  </Btn>
+                </Row>
+              </SettingRow>
+
             </SettingsGroup>
           )}
           {active === "Archipelago" && (

@@ -263,7 +263,9 @@ pub struct ConnectionsStatus {
 pub async fn connections_status(app: tauri::AppHandle) -> Result<ConnectionsStatus, String> {
     let c = Settings::load(&data_dir(&app)?).connections;
     tokio::task::spawn_blocking(move || ConnectionsStatus {
-        steam: c.steam.then(|| detector::steam::status(c.steam_account)),
+        steam: c
+            .steam
+            .then(|| detector::steam::status(c.steam_account, &c.steam_account_id)),
         emulators: detector::emulator::find_all(
             &c.emulators
                 .iter()

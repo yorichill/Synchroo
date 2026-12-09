@@ -33,6 +33,8 @@ pub struct Connections {
     pub steam: bool,
     /// Also read the Steam account signed in on this PC (name, games it holds).
     pub steam_account: bool,
+    /// SteamID64 of the account to use; empty = the last one signed in on this PC.
+    pub steam_account_id: String,
     pub epic: bool,
     pub gog: bool,
     /// Emulator folders given by hand (the usual folders are searched anyway).
@@ -44,6 +46,7 @@ impl Default for Connections {
         Self {
             steam: true,
             steam_account: false,
+            steam_account_id: String::new(),
             epic: true,
             gog: true,
             emulators: Vec::new(),
@@ -95,11 +98,21 @@ impl Settings {
     }
 
     pub fn validate(&self) -> Result<(), String> {
-        if !matches!(self.theme.as_str(), "dark" | "light" | "system") {
+        if !matches!(
+            self.theme.as_str(),
+            "dark" | "light" | "system" | "pastel" | "pastel-night"
+        ) {
             return Err(format!("Thème inconnu : {}", self.theme));
         }
         if self.default_port == 0 || self.overlay_port == 0 {
             return Err("Les ports doivent être entre 1 et 65535.".into());
+        }
+        let id = self.connections.steam_account_id.trim();
+        if !id.is_empty() && (id.len() != 17 || !id.chars().all(|c| c.is_ascii_digit())) {
+            return Err(
+                "Un identifiant Steam (SteamID64) fait 17 chiffres, par exemple 76561198000000000."
+                    .into(),
+            );
         }
         let emulators = &self.connections.emulators;
         if emulators

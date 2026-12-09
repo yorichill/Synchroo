@@ -9,6 +9,7 @@ describe("libraryEntries", () => {
       {
         steam_found: true,
         account: { steam_id: "1", account_name: "a", persona_name: "A" },
+        accounts: [],
         games: [
           { app_id: 1245620, game_id: "elden-ring", name: "Elden Ring", installed: true, in_account: true, install_path: "D:\\ER" },
           { app_id: 367520, game_id: "hollow-knight", name: "Hollow Knight", installed: false, in_account: true, install_path: null },

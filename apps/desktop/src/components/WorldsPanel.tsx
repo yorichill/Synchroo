@@ -41,7 +41,7 @@ export default function WorldsPanel({ only, onlyProblems = false, reloadKey }: {
   };
 
   if (error && !report) return <div style={{ padding: 12 }}><Notice>{error}</Notice></div>;
-  if (!report) return null;
+  if (!report) return onlyProblems ? null : <div style={{ padding: 12, fontSize: 12, color: "var(--color-text-muted)" }}>Chargement…</div>;
 
   const worlds = report.worlds.filter(
     (w) => (!only || only.includes(w.game_id)) && (!onlyProblems || w.state !== "installed"),
@@ -53,8 +53,9 @@ export default function WorldsPanel({ only, onlyProblems = false, reloadKey }: {
       {!report.archipelago_dir && (
         <div style={{ padding: 12 }}>
           <Notice kind="info">
-            Archipelago est introuvable : installe-le (archipelago.gg), ou indique son dossier dans les
-            Paramètres, pour pouvoir installer les mondes.
+            Archipelago est introuvable. Installe-le (bouton « Télécharger Archipelago » ci-dessus) pour que
+            Synchro installe les mondes en un clic. En attendant, tu peux télécharger chaque fichier et le
+            mettre toi-même dans le dossier custom_worlds d'Archipelago.
           </Notice>
         </div>
       )}
@@ -69,8 +70,13 @@ export default function WorldsPanel({ only, onlyProblems = false, reloadKey }: {
           <Btn variant="ghost" size="sm" onClick={() => api.openUrl(w.homepage).catch((e) => setError(errorMessage(e)))}>
             Page du projet
           </Btn>
-          {w.state !== "installed" && (
-            <Btn size="sm" disabled={!report.archipelago_dir || busy !== null} onClick={() => install(w.game_id)}>
+          {w.state !== "installed" && !report.archipelago_dir && (
+            <Btn variant="ghost" size="sm" onClick={() => api.openUrl(w.url).catch((e) => setError(errorMessage(e)))}>
+              Télécharger le fichier
+            </Btn>
+          )}
+          {w.state !== "installed" && report.archipelago_dir && (
+            <Btn size="sm" disabled={busy !== null} onClick={() => install(w.game_id)}>
               {busy === w.game_id ? "Installation…" : w.state === "missing" ? "Installer" : "Mettre à jour"}
             </Btn>
           )}

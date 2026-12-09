@@ -38,6 +38,9 @@ export function Btn({ children, variant = "primary", size = "md", icon, style, .
         background: v.bg, color: v.fg,
         border: `1px solid ${v.border}`,
         borderRadius: 6, fontWeight: 500,
+        cursor: rest.disabled ? "not-allowed" : "pointer",
+        opacity: rest.disabled ? 0.45 : 1,
+        transition: "opacity .15s, filter .15s",
         ...sizes[size],
         ...(style || {}),
       }}

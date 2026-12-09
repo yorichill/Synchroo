@@ -42,6 +42,43 @@
   --color-text-dim: #a0a0b0;
 }
 
+/* Pastel: soft lavender, pink and mint backgrounds */
+[data-theme="pastel"] {
+  --color-bg: #f6f0fb;
+  --color-surface: #fffafd;
+  --color-surface-2: #f2eaf9;
+  --color-border: #e4d8f1;
+  --color-border-strong: #d2c2e8;
+  --color-accent: #9670d8;
+  --color-accent-hover: #8460c8;
+  --color-accent-dim: #9670d81f;
+  --color-text: #3a3150;
+  --color-text-muted: #7a7092;
+  --color-text-dim: #aaa1c0;
+  --color-success: #3fae78;
+  --color-warning: #d49a2a;
+  --color-error: #d9627a;
+  --color-info: #4f8fd1;
+}
+
+[data-theme="pastel-night"] {
+  --color-bg: #1e1b2c;
+  --color-surface: #272339;
+  --color-surface-2: #2d2943;
+  --color-border: #3c3758;
+  --color-border-strong: #4c4670;
+  --color-accent: #a888f2;
+  --color-accent-hover: #bba2f7;
+  --color-accent-dim: #a888f226;
+  --color-text: #f1ecff;
+  --color-text-muted: #aaa2c8;
+  --color-text-dim: #706a93;
+  --color-success: #8ddcb2;
+  --color-warning: #f3d48a;
+  --color-error: #f3a0b3;
+  --color-info: #a3c8f4;
+}
+
 html, body, #root { height: 100%; margin: 0; }
 
 body {
