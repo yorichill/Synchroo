@@ -1,0 +1,819 @@
+processes:
+- HorizonZeroDawn.exe
+- HorizonZeroDawnRemastered.exe
+checks:
+  'Ancient Vessel #1':
+    path: []
+    type: u8
+  'Ancient Vessel #10':
+    path: []
+    type: u8
+  'Ancient Vessel #11':
+    path: []
+    type: u8
+  'Ancient Vessel #12':
+    path: []
+    type: u8
+  'Ancient Vessel #2':
+    path: []
+    type: u8
+  'Ancient Vessel #3':
+    path: []
+    type: u8
+  'Ancient Vessel #4':
+    path: []
+    type: u8
+  'Ancient Vessel #5':
+    path: []
+    type: u8
+  'Ancient Vessel #6':
+    path: []
+    type: u8
+  'Ancient Vessel #7':
+    path: []
+    type: u8
+  'Ancient Vessel #8':
+    path: []
+    type: u8
+  'Ancient Vessel #9':
+    path: []
+    type: u8
+  'Animal Figurine #1':
+    path: []
+    type: u8
+  'Animal Figurine #2':
+    path: []
+    type: u8
+  'Animal Figurine #3':
+    path: []
+    type: u8
+  'Animal Figurine #4':
+    path: []
+    type: u8
+  'Animal Figurine #5':
+    path: []
+    type: u8
+  'Animal Figurine #6':
+    path: []
+    type: u8
+  'Bandit Camp #1':
+    path: []
+    type: u8
+  'Bandit Camp #2':
+    path: []
+    type: u8
+  'Bandit Camp #3':
+    path: []
+    type: u8
+  'Bandit Camp #4':
+    path: []
+    type: u8
+  'Bandit Camp #5':
+    path: []
+    type: u8
+  'Bandit Camp #6':
+    path: []
+    type: u8
+  'Banuk Figure #1':
+    path: []
+    type: u8
+  'Banuk Figure #2':
+    path: []
+    type: u8
+  'Banuk Figure #3':
+    path: []
+    type: u8
+  'Banuk Figure #4':
+    path: []
+    type: u8
+  'Banuk Figure #5':
+    path: []
+    type: u8
+  'Banuk Figure #6':
+    path: []
+    type: u8
+  Cauldron EPSILON - Core:
+    path: []
+    type: u8
+  Cauldron RHO - Core:
+    path: []
+    type: u8
+  Cauldron SIGMA - Core:
+    path: []
+    type: u8
+  Cauldron XI - Core:
+    path: []
+    type: u8
+  Cauldron ZETA - Core:
+    path: []
+    type: u8
+  Frozen Wilds - A Secret Shared:
+    path: []
+    type: u8
+  Frozen Wilds - Firebreak:
+    path: []
+    type: u8
+  Frozen Wilds - For the Werak:
+    path: []
+    type: u8
+  Frozen Wilds - Frontier Justice:
+    path: []
+    type: u8
+  'Frozen Wilds - Geared Up: Forgefire':
+    path: []
+    type: u8
+  'Frozen Wilds - Geared Up: Icerail':
+    path: []
+    type: u8
+  'Frozen Wilds - Geared Up: Stormslinger':
+    path: []
+    type: u8
+  Frozen Wilds - Hunter's Lodge - Chieftain Hunting Trial:
+    path: []
+    type: u8
+  Frozen Wilds - Hunter's Lodge - Control:
+    path: []
+    type: u8
+  Frozen Wilds - Hunter's Lodge - Onslaught:
+    path: []
+    type: u8
+  Frozen Wilds - Ikrie's Challenge:
+    path: []
+    type: u8
+  Frozen Wilds - Into the Frozen Wilds:
+    path: []
+    type: u8
+  Frozen Wilds - Out of the Forge:
+    path: []
+    type: u8
+  Frozen Wilds - The Claws Beneath:
+    path: []
+    type: u8
+  Frozen Wilds - The Forge of Winter:
+    path: []
+    type: u8
+  Frozen Wilds - The Hunters Three:
+    path: []
+    type: u8
+  Frozen Wilds - The Shaman's Path:
+    path: []
+    type: u8
+  Frozen Wilds - The Survivor:
+    path: []
+    type: u8
+  Frozen Wilds - Waterlogged:
+    path: []
+    type: u8
+  'Grazer Dummy #1':
+    path: []
+    type: u8
+  'Grazer Dummy #10':
+    path: []
+    type: u8
+  'Grazer Dummy #11':
+    path: []
+    type: u8
+  'Grazer Dummy #12':
+    path: []
+    type: u8
+  'Grazer Dummy #13':
+    path: []
+    type: u8
+  'Grazer Dummy #14':
+    path: []
+    type: u8
+  'Grazer Dummy #15':
+    path: []
+    type: u8
+  'Grazer Dummy #16':
+    path: []
+    type: u8
+  'Grazer Dummy #17':
+    path: []
+    type: u8
+  'Grazer Dummy #18':
+    path: []
+    type: u8
+  'Grazer Dummy #19':
+    path: []
+    type: u8
+  'Grazer Dummy #2':
+    path: []
+    type: u8
+  'Grazer Dummy #20':
+    path: []
+    type: u8
+  'Grazer Dummy #21':
+    path: []
+    type: u8
+  'Grazer Dummy #22':
+    path: []
+    type: u8
+  'Grazer Dummy #23':
+    path: []
+    type: u8
+  'Grazer Dummy #3':
+    path: []
+    type: u8
+  'Grazer Dummy #4':
+    path: []
+    type: u8
+  'Grazer Dummy #5':
+    path: []
+    type: u8
+  'Grazer Dummy #6':
+    path: []
+    type: u8
+  'Grazer Dummy #7':
+    path: []
+    type: u8
+  'Grazer Dummy #8':
+    path: []
+    type: u8
+  'Grazer Dummy #9':
+    path: []
+    type: u8
+  Machine - 10 Corrupted Machines Destroyed:
+    path: []
+    type: u8
+  Machine - 10 Grazers Destroyed:
+    path: []
+    type: u8
+  Machine - 10 Watchers Destroyed:
+    path: []
+    type: u8
+  Machine - 3 Daemonic Machines Destroyed:
+    path: []
+    type: u8
+  Machine - 3 Glinthawks Destroyed:
+    path: []
+    type: u8
+  Machine - 3 Longlegs Destroyed:
+    path: []
+    type: u8
+  Machine - 3 Ravagers Destroyed:
+    path: []
+    type: u8
+  Machine - 3 Sawtooths Destroyed:
+    path: []
+    type: u8
+  Machine - 3 Stalkers Destroyed:
+    path: []
+    type: u8
+  Machine - 3 Stormbirds Destroyed:
+    path: []
+    type: u8
+  Machine - 3 Thunderjaws Destroyed:
+    path: []
+    type: u8
+  Machine - 5 Scrappers Destroyed:
+    path: []
+    type: u8
+  Machine - 5 Striders Destroyed:
+    path: []
+    type: u8
+  Machine - Behemoth:
+    path: []
+    type: u8
+  Machine - Broadhead:
+    path: []
+    type: u8
+  Machine - Charger:
+    path: []
+    type: u8
+  Machine - Control Tower:
+    path: []
+    type: u8
+  Machine - Corrupted Machine:
+    path: []
+    type: u8
+  Machine - Corruptor:
+    path: []
+    type: u8
+  Machine - Daemonic Machine:
+    path: []
+    type: u8
+  Machine - Deathbringer:
+    path: []
+    type: u8
+  Machine - Fire Bellowback:
+    path: []
+    type: u8
+  Machine - Fireclaw:
+    path: []
+    type: u8
+  Machine - Freeze Bellowback:
+    path: []
+    type: u8
+  Machine - Frostclaw:
+    path: []
+    type: u8
+  Machine - Glinthawk:
+    path: []
+    type: u8
+  Machine - Grazer:
+    path: []
+    type: u8
+  Machine - Lancehorn:
+    path: []
+    type: u8
+  Machine - Longleg:
+    path: []
+    type: u8
+  Machine - Ravager:
+    path: []
+    type: u8
+  Machine - Redeye Watcher:
+    path: []
+    type: u8
+  Machine - Rockbreaker:
+    path: []
+    type: u8
+  Machine - Sawtooth:
+    path: []
+    type: u8
+  Machine - Scorcher:
+    path: []
+    type: u8
+  Machine - Scrapper:
+    path: []
+    type: u8
+  Machine - Shell-Walker:
+    path: []
+    type: u8
+  Machine - Snapmaw:
+    path: []
+    type: u8
+  Machine - Stalker:
+    path: []
+    type: u8
+  Machine - Stormbird:
+    path: []
+    type: u8
+  Machine - Strider:
+    path: []
+    type: u8
+  Machine - Tallneck:
+    path: []
+    type: u8
+  Machine - Thunderjaw:
+    path: []
+    type: u8
+  Machine - Trampler:
+    path: []
+    type: u8
+  Machine - Watcher:
+    path: []
+    type: u8
+  Main Quest - A Gift from the Past:
+    path: []
+    type: u8
+  Main Quest - A Seeker at the Gates:
+    path: []
+    type: u8
+  Main Quest - Deep Secrets of the Earth:
+    path: []
+    type: u8
+  Main Quest - Into the Borderlands:
+    path: []
+    type: u8
+  Main Quest - Lessons of the Wild:
+    path: []
+    type: u8
+  Main Quest - Maker's End:
+    path: []
+    type: u8
+  Main Quest - Mother's Heart:
+    path: []
+    type: u8
+  Main Quest - Revenge of the Nora:
+    path: []
+    type: u8
+  Main Quest - The City of the Sun:
+    path: []
+    type: u8
+  Main Quest - The Field of the Fallen:
+    path: []
+    type: u8
+  Main Quest - The Grave-Hoard:
+    path: []
+    type: u8
+  Main Quest - The Heart of the Nora:
+    path: []
+    type: u8
+  Main Quest - The Looming Shadow:
+    path: []
+    type: u8
+  Main Quest - The Mountain That Fell:
+    path: []
+    type: u8
+  Main Quest - The Point of the Spear:
+    path: []
+    type: u8
+  Main Quest - The Proving:
+    path: []
+    type: u8
+  Main Quest - The Sun Shall Fall:
+    path: []
+    type: u8
+  Main Quest - The Terror of the Sun:
+    path: []
+    type: u8
+  Main Quest - The War-Chief's Trail:
+    path: []
+    type: u8
+  Main Quest - The Womb of the Mountain:
+    path: []
+    type: u8
+  Main Quest - To Curse the Darkness:
+    path: []
+    type: u8
+  'Metal Flower #1':
+    path: []
+    type: u8
+  'Metal Flower #10':
+    path: []
+    type: u8
+  'Metal Flower #11':
+    path: []
+    type: u8
+  'Metal Flower #12':
+    path: []
+    type: u8
+  'Metal Flower #13':
+    path: []
+    type: u8
+  'Metal Flower #14':
+    path: []
+    type: u8
+  'Metal Flower #15':
+    path: []
+    type: u8
+  'Metal Flower #16':
+    path: []
+    type: u8
+  'Metal Flower #17':
+    path: []
+    type: u8
+  'Metal Flower #18':
+    path: []
+    type: u8
+  'Metal Flower #19':
+    path: []
+    type: u8
+  'Metal Flower #2':
+    path: []
+    type: u8
+  'Metal Flower #20':
+    path: []
+    type: u8
+  'Metal Flower #21':
+    path: []
+    type: u8
+  'Metal Flower #22':
+    path: []
+    type: u8
+  'Metal Flower #23':
+    path: []
+    type: u8
+  'Metal Flower #24':
+    path: []
+    type: u8
+  'Metal Flower #25':
+    path: []
+    type: u8
+  'Metal Flower #26':
+    path: []
+    type: u8
+  'Metal Flower #27':
+    path: []
+    type: u8
+  'Metal Flower #28':
+    path: []
+    type: u8
+  'Metal Flower #29':
+    path: []
+    type: u8
+  'Metal Flower #3':
+    path: []
+    type: u8
+  'Metal Flower #30':
+    path: []
+    type: u8
+  'Metal Flower #4':
+    path: []
+    type: u8
+  'Metal Flower #5':
+    path: []
+    type: u8
+  'Metal Flower #6':
+    path: []
+    type: u8
+  'Metal Flower #7':
+    path: []
+    type: u8
+  'Metal Flower #8':
+    path: []
+    type: u8
+  'Metal Flower #9':
+    path: []
+    type: u8
+  Pigment - Dark Crystal:
+    path: []
+    type: u8
+  Pigment - Dark Oxide:
+    path: []
+    type: u8
+  Pigment - Dark Salt:
+    path: []
+    type: u8
+  Pigment - Light Crystal:
+    path: []
+    type: u8
+  Pigment - Light Oxide:
+    path: []
+    type: u8
+  Pigment - Light Salt:
+    path: []
+    type: u8
+  Pigment - Medium Crystal:
+    path: []
+    type: u8
+  Pigment - Medium Oxide:
+    path: []
+    type: u8
+  Pigment - Medium Salt:
+    path: []
+    type: u8
+  Power Cell - GAIA Prime:
+    path: []
+    type: u8
+  Power Cell - Grave-Hoard:
+    path: []
+    type: u8
+  Power Cell - Maker's End:
+    path: []
+    type: u8
+  Power Cell - Mother's Crown:
+    path: []
+    type: u8
+  Power Cell - Ruins:
+    path: []
+    type: u8
+  Side Quest - A Daughter's Vengeance:
+    path: []
+    type: u8
+  Side Quest - A Moment's Peace:
+    path: []
+    type: u8
+  Side Quest - Ancient Armory:
+    path: []
+    type: u8
+  Side Quest - Blood on Stone:
+    path: []
+    type: u8
+  Side Quest - Cause for Concern:
+    path: []
+    type: u8
+  Side Quest - Deadliest Game:
+    path: []
+    type: u8
+  Side Quest - Death from the Skies:
+    path: []
+    type: u8
+  Side Quest - Fatal Inheritance:
+    path: []
+    type: u8
+  Side Quest - Hammer and Steel:
+    path: []
+    type: u8
+  Side Quest - Heap of Trouble:
+    path: []
+    type: u8
+  Side Quest - Honor the Fallen:
+    path: []
+    type: u8
+  Side Quest - Hunter's Blind:
+    path: []
+    type: u8
+  Side Quest - In Her Mother's Footsteps:
+    path: []
+    type: u8
+  Side Quest - Insult to Injury:
+    path: []
+    type: u8
+  Side Quest - Queen's Bandit:
+    path: []
+    type: u8
+  Side Quest - Redmaw:
+    path: []
+    type: u8
+  Side Quest - Robbing the Rich:
+    path: []
+    type: u8
+  Side Quest - Sun and Shadow:
+    path: []
+    type: u8
+  Side Quest - Sunstone Rock:
+    path: []
+    type: u8
+  Side Quest - The Forgotten:
+    path: []
+    type: u8
+  Side Quest - Underequipped:
+    path: []
+    type: u8
+  Tallneck - Lone Light:
+    path: []
+    type: u8
+  Tallneck - Ring of Metal:
+    path: []
+    type: u8
+  Tallneck - Rust Wilds:
+    path: []
+    type: u8
+  Tallneck - Spearshaft:
+    path: []
+    type: u8
+  Tallneck - Sunstone Rock:
+    path: []
+    type: u8
+  'Vantage #1':
+    path: []
+    type: u8
+  'Vantage #10':
+    path: []
+    type: u8
+  'Vantage #11':
+    path: []
+    type: u8
+  'Vantage #12':
+    path: []
+    type: u8
+  'Vantage #2':
+    path: []
+    type: u8
+  'Vantage #3':
+    path: []
+    type: u8
+  'Vantage #4':
+    path: []
+    type: u8
+  'Vantage #5':
+    path: []
+    type: u8
+  'Vantage #6':
+    path: []
+    type: u8
+  'Vantage #7':
+    path: []
+    type: u8
+  'Vantage #8':
+    path: []
+    type: u8
+  'Vantage #9':
+    path: []
+    type: u8
+items:
+  Banuk Ice Hunter Outfit:
+    path: []
+    type: u8
+    op: set
+  Banuk Totem:
+    path: []
+    type: u8
+    op: set
+  Blast Sling:
+    path: []
+    type: u8
+    op: set
+  Blaze Canister:
+    path: []
+    type: u8
+    op: set
+  Broken Weapons Trap:
+    path: []
+    type: u8
+    op: set
+  Carja Writ:
+    path: []
+    type: u8
+    op: set
+  Concentration Skill:
+    path: []
+    type: u8
+    op: set
+  Corruption Trap:
+    path: []
+    type: u8
+    op: set
+  Fire Arrows:
+    path: []
+    type: u8
+    op: set
+  Freeze Arrows:
+    path: []
+    type: u8
+    op: set
+  Herbal Potion:
+    path: []
+    type: u8
+    op: set
+  Master Override:
+    path: []
+    type: u8
+    op: set
+  Medicine Pouch Refill:
+    path: []
+    type: u8
+    op: set
+  Metal Shards (250):
+    path: []
+    type: u8
+    op: set
+  Nora Brave:
+    path: []
+    type: u8
+    op: set
+  'Override: Cauldron EPSILON':
+    path: []
+    type: u8
+    op: set
+  'Override: Cauldron RHO':
+    path: []
+    type: u8
+    op: set
+  'Override: Cauldron SIGMA':
+    path: []
+    type: u8
+    op: set
+  'Override: Cauldron XI':
+    path: []
+    type: u8
+    op: set
+  'Override: Cauldron ZETA':
+    path: []
+    type: u8
+    op: set
+  Power Cell:
+    path: []
+    type: u8
+    op: set
+  Rattler:
+    path: []
+    type: u8
+    op: set
+  Ridge-Wood (10):
+    path: []
+    type: u8
+    op: set
+  Ropecaster:
+    path: []
+    type: u8
+    op: set
+  Sharpshot Bow:
+    path: []
+    type: u8
+    op: set
+  Shield-Weaver Armor:
+    path: []
+    type: u8
+    op: set
+  Shock Arrows:
+    path: []
+    type: u8
+    op: set
+  Silent Strike Sneak Skill:
+    path: []
+    type: u8
+    op: set
+  Skill Points (3):
+    path: []
+    type: u8
+    op: set
+  Strider Mount:
+    path: []
+    type: u8
+    op: set
+  Tearblaster:
+    path: []
+    type: u8
+    op: set
+  Tripcaster:
+    path: []
+    type: u8
+    op: set
+  Very Rare Modification:
+    path: []
+    type: u8
+    op: set
+  Watcher Ambush:
+    path: []
+    type: u8
+    op: set
+health:
+  path: []
+  type: u8
+goal:
+  path: []
+  type: u8

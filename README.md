@@ -24,7 +24,7 @@ Synchro est un système de modification inter-jeux révolutionnaire qui fusionne
 | Breath of the Wild | Savage Wind (PC) + dump Switch 1.9.0 | Archipelago (`botwsw.apworld`) | ✅ Seed mixte testée (serveur) |
 | Ocarina of Time | BizHawk + ROM NTSC 1.0 | Archipelago (intégré) | 🟡 Logique OK, sortie à tester avec une ROM |
 | Hollow Knight: Silksong | Steam + mod BepInEx | Archipelago (`silksong.apworld`) | 🟡 Branché, génération à tester |
-| Horizon Zero Dawn | PS4 sur shadPS4 | Native (monde Synchro, 224 checks DLC inclus) | 🟠 Logique et seeds OK ; le jeu ne tourne pas encore sur shadPS4 et le client reste à écrire ([détails](docs/horizon-zero-dawn.md)) |
+| Horizon Zero Dawn | Steam (Complete Edition ou Remastered) + client Synchro | Native (monde Synchro, 224 checks DLC inclus) | 🟠 Logique, seeds et client prêts ; adresses mémoire à trouver ([détails](docs/horizon-zero-dawn.md)) |
 | A Link to the Past | — | — | 🟠 Exemple, pas encore jouable |
 | Dragon Age: Origins | — | — | 🟠 Exemple, pas encore jouable |
 

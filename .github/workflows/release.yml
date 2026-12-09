@@ -39,3 +39,16 @@ jobs:
           releaseName: Synchro v__VERSION__
           releaseDraft: false
           includeUpdaterJson: true
+      # Horizon Zero Dawn client and its empty address file, next to the installer.
+      - name: Build the Horizon Zero Dawn client
+        if: github.event_name == 'release'
+        shell: bash
+        run: |
+          cargo build --release -p game-client
+          mkdir hzd && cp target/release/synchro-hzd-client.exe hzd/
+          ./hzd/synchro-hzd-client.exe --template > hzd/hzd-addresses.yml
+          cp docs/horizon-zero-dawn.md hzd/LISEZMOI.md
+          7z a Synchro-HZD-client.zip ./hzd/*
+          gh release upload "${{ github.event.release.tag_name }}" Synchro-HZD-client.zip --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

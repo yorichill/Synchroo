@@ -1,0 +1,30 @@
+[package]
+name = "game-client"
+version = "0.1.0"
+edition = "2021"
+description = "Synchro client for PC games played through their memory (Horizon Zero Dawn)"
+
+[dependencies]
+tokio = { workspace = true }
+tokio-tungstenite = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_yaml = { workspace = true }
+anyhow = { workspace = true }
+futures-util = "0.3"
+engine-generator = { path = "../engine-generator" }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation",
+  "Win32_System_Threading",
+  "Win32_System_Diagnostics_Debug",
+  "Win32_System_Diagnostics_ToolHelp",
+] }
+
+[dev-dependencies]
+net-server = { path = "../net-server" }
+
+[[bin]]
+name = "synchro-hzd-client"
+path = "src/main.rs"

@@ -1,13 +1,12 @@
 name: "Horizon Zero Dawn"
-version: "0.2.0"
+version: "0.3.0"
 game_id: "horizon-zero-dawn"
-platform: emulator
-emulator: shadps4
+platform: steam
 archipelago_compatible: false
 notes: >-
-  Synchro's own world for the PS4 version (Complete Edition)
-  played on shadPS4. No Archipelago world exists for this game. Logic and seeds work;
-  playing needs a client for the emulator that does not exist yet (docs/horizon-zero-dawn.md).
+  Synchro's own world for the PC version on Steam (Complete Edition or Remastered).
+  No Archipelago world exists for this game. Played with the Synchro client
+  (packages/game-client), which reads and writes the game's memory from an address file.
   Numbered collectibles (#1, #2...) are placed in regions approximately until they are mapped.
 
 # Progression: the tools, overrides and permissions that open the map.

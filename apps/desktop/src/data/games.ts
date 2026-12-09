@@ -32,7 +32,7 @@ export const GAMES: Record<string, GameMeta> = {
   "breath-of-the-wild": { name: "Breath of the Wild",  apName: "Breath of the Wild Savage Wind",  short: "BotW",  platform: "PC (Savage Wind)", coverA: "#1a3a3a", coverB: "#0a2a2a", generator: "archipelago" },
   "elden-ring":         { name: "Elden Ring",          short: "ER",    platform: "Steam",     coverA: "#3a3a1a", coverB: "#2a1a0a", generator: "archipelago" },
   "horizon-zero-dawn":  {
-    name: "Horizon Zero Dawn", short: "HZD", platform: "PS4 (shadPS4)", coverA: "#4a2a1a", coverB: "#1a2a3a",
+    name: "Horizon Zero Dawn", short: "HZD", platform: "Steam", coverA: "#4a2a1a", coverB: "#1a2a3a",
     toggles: [
       { key: "enemy_checks", label: "Machines", help: "Première de chaque machine détruite, puis des paliers (38, ou 44 avec le DLC)", default: true },
       { key: "collectible_checks", label: "Objets à trouver", help: "Fleurs de métal, vases, figurines, points de vue, Grands-Cous… (103, ou 119 avec le DLC)", default: true },
