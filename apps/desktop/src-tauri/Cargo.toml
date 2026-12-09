@@ -1,6 +1,6 @@
 [package]
 name = "synchro-desktop"
-version = "0.1.0"
+version = "0.3.4"
 edition = "2021"
 
 [lib]
@@ -10,6 +10,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [dependencies]
 tauri = { version = "2", features = [] }
 tauri-plugin-shell = "2"
+tauri-plugin-updater = "2"
 serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }
@@ -19,6 +20,8 @@ tracing-subscriber = { workspace = true, features = ["env-filter"] }
 net-server = { path = "../../../packages/net-server" }
 engine-generator = { path = "../../../packages/engine-generator" }
 detector = { path = "../../../packages/detector" }
+sha2 = { workspace = true }
+ureq = "2"
 patcher-core = { path = "../../../packages/patcher-core" }
 
 [build-dependencies]

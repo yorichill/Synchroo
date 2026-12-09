@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 
 /// Synchro-exclusive feature: real-time dependency graph and progression hints.
+// Fields are consumed once chain resolution lands (milestone 5).
+#[allow(dead_code)]
 pub struct Pathfinder {
     // location_id → required item IDs
     dependencies: HashMap<i64, Vec<i64>>,
@@ -9,10 +11,7 @@ pub struct Pathfinder {
 }
 
 impl Pathfinder {
-    pub fn new(
-        dependencies: HashMap<i64, Vec<i64>>,
-        item_placements: HashMap<i64, i64>,
-    ) -> Self {
+    pub fn new(dependencies: HashMap<i64, Vec<i64>>, item_placements: HashMap<i64, i64>) -> Self {
         Self {
             dependencies,
             item_placements,

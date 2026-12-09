@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Synchro",
-  "version": "0.1.0",
+  "version": "0.3.4",
   "identifier": "gg.synchro.launcher",
   "build": {
     "frontendDist": "../dist",
@@ -30,7 +30,22 @@
     "active": true,
     "targets": "all",
     "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
       "icons/icon.ico"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IERCNjg0RTFFOTMwNTBDNjUKUldSbERBV1RIazVvMjdqUjZ2Y0RHN1Q2Um5nYWd5UEtpZEwxZlRSR3BlZlVOYWRKa0NZcjQ1eWsK",
+      "endpoints": [
+        "https://github.com/yorichill/Synchroo/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

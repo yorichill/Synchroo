@@ -1,0 +1,347 @@
+name: "Horizon Zero Dawn"
+version: "0.3.0"
+game_id: "horizon-zero-dawn"
+platform: steam
+archipelago_compatible: false
+notes: >-
+  Synchro's own world for the PC version on Steam (Complete Edition or Remastered).
+  No Archipelago world exists for this game. Played with the Synchro client
+  (packages/game-client), which reads and writes the game's memory from an address file.
+  Numbered collectibles (#1, #2...) are placed in regions approximately until they are mapped.
+
+# Progression: the tools, overrides and permissions that open the map.
+items:
+  - { id: 79000, name: "Nora Brave",                   classification: progression }
+  - { id: 79001, name: "Carja Writ",                   classification: progression }
+  - { id: 79002, name: "Banuk Totem",                  classification: progression }
+  - { id: 79003, name: "Ropecaster",                   classification: progression }
+  - { id: 79004, name: "Tripcaster",                   classification: progression }
+  - { id: 79005, name: "Blast Sling",                  classification: progression }
+  - { id: 79006, name: "Tearblaster",                  classification: progression }
+  - { id: 79007, name: "Sharpshot Bow",                classification: progression }
+  - { id: 79008, name: "Override: Cauldron SIGMA",     classification: progression }
+  - { id: 79009, name: "Override: Cauldron RHO",       classification: progression }
+  - { id: 79010, name: "Override: Cauldron ZETA",      classification: progression }
+  - { id: 79011, name: "Override: Cauldron XI",        classification: progression }
+  - { id: 79012, name: "Override: Cauldron EPSILON",   classification: progression }
+  - { id: 79013, name: "Master Override",              classification: progression }
+  - { id: 79014, name: "Power Cell",                   classification: progression, count: 5 }
+  - { id: 79015, name: "Strider Mount",                classification: progression }
+  # Useful
+  - { id: 79030, name: "Shield-Weaver Armor",          classification: useful }
+  - { id: 79031, name: "Fire Arrows",                  classification: progression }
+  - { id: 79032, name: "Freeze Arrows",                classification: progression }
+  - { id: 79033, name: "Shock Arrows",                 classification: progression }
+  - { id: 79034, name: "Rattler",                      classification: useful }
+  - { id: 79035, name: "Silent Strike Sneak Skill",    classification: useful }
+  - { id: 79036, name: "Concentration Skill",          classification: useful }
+  - { id: 79037, name: "Skill Points (3)",             classification: useful, count: 3 }
+  - { id: 79038, name: "Very Rare Modification",       classification: useful, count: 2 }
+  - { id: 79039, name: "Banuk Ice Hunter Outfit",      classification: useful }
+  # Filler
+  - { id: 79060, name: "Metal Shards (250)",           classification: filler }
+  - { id: 79061, name: "Medicine Pouch Refill",        classification: filler }
+  - { id: 79062, name: "Ridge-Wood (10)",              classification: filler }
+  - { id: 79063, name: "Blaze Canister",               classification: filler }
+  - { id: 79064, name: "Herbal Potion",                classification: filler }
+  # Traps
+  - { id: 79090, name: "Corruption Trap",              classification: trap }
+  - { id: 79091, name: "Watcher Ambush",               classification: trap }
+  - { id: 79092, name: "Broken Weapons Trap",          classification: trap }
+
+locations:
+  - { id: 80000, name: "Machine - Watcher", region: "Embrace", rules: ["option:enemy_checks"] }
+  - { id: 80001, name: "Machine - Strider", region: "Embrace", rules: ["option:enemy_checks"] }
+  - { id: 80002, name: "Machine - Grazer", region: "Embrace", rules: ["option:enemy_checks"] }
+  - { id: 80003, name: "Machine - Scrapper", region: "Nora Lands", rules: ["option:enemy_checks"] }
+  - { id: 80004, name: "Machine - Redeye Watcher", region: "Nora Lands", rules: ["option:enemy_checks"] }
+  - { id: 80005, name: "Machine - Broadhead", region: "Nora Lands", rules: ["option:enemy_checks"] }
+  - { id: 80006, name: "Machine - Lancehorn", region: "Sundom", rules: ["option:enemy_checks"] }
+  - { id: 80007, name: "Machine - Longleg", region: "Sundom", rules: ["option:enemy_checks"] }
+  - { id: 80008, name: "Machine - Trampler", region: "Nora Lands", rules: ["option:enemy_checks"] }
+  - { id: 80009, name: "Machine - Sawtooth", region: "Nora Lands", rules: ["option:enemy_checks"] }
+  - { id: 80010, name: "Machine - Shell-Walker", region: "Sundom", rules: ["option:enemy_checks"] }
+  - { id: 80011, name: "Machine - Fire Bellowback", region: "Sundom", rules: ["option:enemy_checks && (Freeze Arrows || Tearblaster || Blast Sling)"] }
+  - { id: 80012, name: "Machine - Freeze Bellowback", region: "Sundom", rules: ["option:enemy_checks && (Fire Arrows || Tearblaster || Blast Sling)"] }
+  - { id: 80013, name: "Machine - Charger", region: "Sundom", rules: ["option:enemy_checks"] }
+  - { id: 80014, name: "Machine - Stalker", region: "Sundom", rules: ["option:enemy_checks && (Tripcaster || Shock Arrows)"] }
+  - { id: 80015, name: "Machine - Glinthawk", region: "Sundom", rules: ["option:enemy_checks && (Fire Arrows || Sharpshot Bow)"] }
+  - { id: 80016, name: "Machine - Corruptor", region: "Nora Lands", rules: ["option:enemy_checks"] }
+  - { id: 80017, name: "Machine - Ravager", region: "Sundom", rules: ["option:enemy_checks && (Tearblaster || Tripcaster)"] }
+  - { id: 80018, name: "Machine - Snapmaw", region: "Sundom", rules: ["option:enemy_checks && (Fire Arrows || Freeze Arrows || Tripcaster)"] }
+  - { id: 80019, name: "Machine - Rockbreaker", region: "Sundom", rules: ["option:enemy_checks && (Ropecaster || Tripcaster)"] }
+  - { id: 80020, name: "Machine - Behemoth", region: "Sundom", rules: ["option:enemy_checks && (Tearblaster || Blast Sling)"] }
+  - { id: 80021, name: "Machine - Thunderjaw", region: "Sundom", rules: ["option:enemy_checks && (Tearblaster && (Ropecaster || Blast Sling))"] }
+  - { id: 80022, name: "Machine - Stormbird", region: "Sundom", rules: ["option:enemy_checks && (Ropecaster || Shock Arrows)"] }
+  - { id: 80023, name: "Machine - Deathbringer", region: "Grave-Hoard", rules: ["option:enemy_checks"] }
+  - { id: 80024, name: "Machine - Tallneck", region: "Nora Lands", rules: ["option:enemy_checks"] }
+  - { id: 80025, name: "Machine - Corrupted Machine", region: "Nora Lands", rules: ["option:enemy_checks"] }
+  - { id: 80026, name: "Machine - 10 Watchers Destroyed", region: "Embrace", rules: ["option:enemy_checks"] }
+  - { id: 80027, name: "Machine - 10 Grazers Destroyed", region: "Embrace", rules: ["option:enemy_checks"] }
+  - { id: 80028, name: "Machine - 5 Striders Destroyed", region: "Embrace", rules: ["option:enemy_checks"] }
+  - { id: 80029, name: "Machine - 5 Scrappers Destroyed", region: "Nora Lands", rules: ["option:enemy_checks"] }
+  - { id: 80030, name: "Machine - 3 Sawtooths Destroyed", region: "Nora Lands", rules: ["option:enemy_checks"] }
+  - { id: 80031, name: "Machine - 3 Longlegs Destroyed", region: "Sundom", rules: ["option:enemy_checks"] }
+  - { id: 80032, name: "Machine - 3 Glinthawks Destroyed", region: "Sundom", rules: ["option:enemy_checks && (Fire Arrows || Sharpshot Bow)"] }
+  - { id: 80033, name: "Machine - 3 Stalkers Destroyed", region: "Sundom", rules: ["option:enemy_checks && (Tripcaster || Shock Arrows)"] }
+  - { id: 80034, name: "Machine - 3 Ravagers Destroyed", region: "Sundom", rules: ["option:enemy_checks && (Tearblaster || Tripcaster)"] }
+  - { id: 80035, name: "Machine - 3 Thunderjaws Destroyed", region: "Sundom", rules: ["option:enemy_checks && (Tearblaster && (Ropecaster || Blast Sling))"] }
+  - { id: 80036, name: "Machine - 3 Stormbirds Destroyed", region: "Sundom", rules: ["option:enemy_checks && (Ropecaster || Shock Arrows)"] }
+  - { id: 80037, name: "Machine - 10 Corrupted Machines Destroyed", region: "Sundom", rules: ["option:enemy_checks"] }
+  - { id: 80038, name: "Machine - Scorcher", region: "The Cut", rules: ["option:frozen_wilds && option:enemy_checks"] }
+  - { id: 80039, name: "Machine - Frostclaw", region: "The Cut", rules: ["option:frozen_wilds && option:enemy_checks && (Fire Arrows || Tearblaster)"] }
+  - { id: 80040, name: "Machine - Fireclaw", region: "The Cut", rules: ["option:frozen_wilds && option:enemy_checks && (Freeze Arrows || Tearblaster)"] }
+  - { id: 80041, name: "Machine - Control Tower", region: "The Cut", rules: ["option:frozen_wilds && option:enemy_checks && (Ropecaster || Shock Arrows)"] }
+  - { id: 80042, name: "Machine - Daemonic Machine", region: "The Cut", rules: ["option:frozen_wilds && option:enemy_checks"] }
+  - { id: 80043, name: "Machine - 3 Daemonic Machines Destroyed", region: "The Cut", rules: ["option:frozen_wilds && option:enemy_checks"] }
+  - { id: 80044, name: "Metal Flower #1", region: "Nora Lands", rules: ["option:collectible_checks"] }
+  - { id: 80045, name: "Metal Flower #2", region: "Nora Lands", rules: ["option:collectible_checks"] }
+  - { id: 80046, name: "Metal Flower #3", region: "Nora Lands", rules: ["option:collectible_checks"] }
+  - { id: 80047, name: "Metal Flower #4", region: "Nora Lands", rules: ["option:collectible_checks"] }
+  - { id: 80048, name: "Metal Flower #5", region: "Nora Lands", rules: ["option:collectible_checks"] }
+  - { id: 80049, name: "Metal Flower #6", region: "Nora Lands", rules: ["option:collectible_checks"] }
+  - { id: 80050, name: "Metal Flower #7", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80051, name: "Metal Flower #8", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80052, name: "Metal Flower #9", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80053, name: "Metal Flower #10", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80054, name: "Metal Flower #11", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80055, name: "Metal Flower #12", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80056, name: "Metal Flower #13", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80057, name: "Metal Flower #14", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80058, name: "Metal Flower #15", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80059, name: "Metal Flower #16", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80060, name: "Metal Flower #17", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80061, name: "Metal Flower #18", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80062, name: "Metal Flower #19", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80063, name: "Metal Flower #20", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80064, name: "Metal Flower #21", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80065, name: "Metal Flower #22", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80066, name: "Metal Flower #23", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80067, name: "Metal Flower #24", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80068, name: "Metal Flower #25", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80069, name: "Metal Flower #26", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80070, name: "Metal Flower #27", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80071, name: "Metal Flower #28", region: "Sundom", rules: ["option:collectible_checks && (Ropecaster || Tripcaster)"] }
+  - { id: 80072, name: "Metal Flower #29", region: "Sundom", rules: ["option:collectible_checks && (Ropecaster || Tripcaster)"] }
+  - { id: 80073, name: "Metal Flower #30", region: "Sundom", rules: ["option:collectible_checks && (Ropecaster || Tripcaster)"] }
+  - { id: 80074, name: "Banuk Figure #1", region: "Nora Lands", rules: ["option:collectible_checks"] }
+  - { id: 80075, name: "Banuk Figure #2", region: "Nora Lands", rules: ["option:collectible_checks"] }
+  - { id: 80076, name: "Banuk Figure #3", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80077, name: "Banuk Figure #4", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80078, name: "Banuk Figure #5", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80079, name: "Banuk Figure #6", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80080, name: "Ancient Vessel #1", region: "Nora Lands", rules: ["option:collectible_checks"] }
+  - { id: 80081, name: "Ancient Vessel #2", region: "Nora Lands", rules: ["option:collectible_checks"] }
+  - { id: 80082, name: "Ancient Vessel #3", region: "Nora Lands", rules: ["option:collectible_checks"] }
+  - { id: 80083, name: "Ancient Vessel #4", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80084, name: "Ancient Vessel #5", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80085, name: "Ancient Vessel #6", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80086, name: "Ancient Vessel #7", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80087, name: "Ancient Vessel #8", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80088, name: "Ancient Vessel #9", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80089, name: "Ancient Vessel #10", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80090, name: "Ancient Vessel #11", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80091, name: "Ancient Vessel #12", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80092, name: "Vantage #1", region: "Meridian", rules: ["option:collectible_checks"] }
+  - { id: 80093, name: "Vantage #2", region: "Nora Lands", rules: ["option:collectible_checks"] }
+  - { id: 80094, name: "Vantage #3", region: "Nora Lands", rules: ["option:collectible_checks"] }
+  - { id: 80095, name: "Vantage #4", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80096, name: "Vantage #5", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80097, name: "Vantage #6", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80098, name: "Vantage #7", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80099, name: "Vantage #8", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80100, name: "Vantage #9", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80101, name: "Vantage #10", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80102, name: "Vantage #11", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80103, name: "Vantage #12", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80104, name: "Grazer Dummy #1", region: "Nora Lands", rules: ["option:collectible_checks"] }
+  - { id: 80105, name: "Grazer Dummy #2", region: "Nora Lands", rules: ["option:collectible_checks"] }
+  - { id: 80106, name: "Grazer Dummy #3", region: "Nora Lands", rules: ["option:collectible_checks"] }
+  - { id: 80107, name: "Grazer Dummy #4", region: "Nora Lands", rules: ["option:collectible_checks"] }
+  - { id: 80108, name: "Grazer Dummy #5", region: "Nora Lands", rules: ["option:collectible_checks"] }
+  - { id: 80109, name: "Grazer Dummy #6", region: "Nora Lands", rules: ["option:collectible_checks"] }
+  - { id: 80110, name: "Grazer Dummy #7", region: "Nora Lands", rules: ["option:collectible_checks"] }
+  - { id: 80111, name: "Grazer Dummy #8", region: "Nora Lands", rules: ["option:collectible_checks"] }
+  - { id: 80112, name: "Grazer Dummy #9", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80113, name: "Grazer Dummy #10", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80114, name: "Grazer Dummy #11", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80115, name: "Grazer Dummy #12", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80116, name: "Grazer Dummy #13", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80117, name: "Grazer Dummy #14", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80118, name: "Grazer Dummy #15", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80119, name: "Grazer Dummy #16", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80120, name: "Grazer Dummy #17", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80121, name: "Grazer Dummy #18", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80122, name: "Grazer Dummy #19", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80123, name: "Grazer Dummy #20", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80124, name: "Grazer Dummy #21", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80125, name: "Grazer Dummy #22", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80126, name: "Grazer Dummy #23", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80127, name: "Tallneck - Spearshaft", region: "Nora Lands", rules: ["option:collectible_checks"] }
+  - { id: 80128, name: "Tallneck - Rust Wilds", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80129, name: "Tallneck - Sunstone Rock", region: "Sundom", rules: ["option:collectible_checks && (Ropecaster)"] }
+  - { id: 80130, name: "Tallneck - Lone Light", region: "Meridian", rules: ["option:collectible_checks && (Sharpshot Bow)"] }
+  - { id: 80131, name: "Tallneck - Ring of Metal", region: "Sunfall", rules: ["option:collectible_checks"] }
+  - { id: 80132, name: "Cauldron SIGMA - Core", region: "Cauldron SIGMA", rules: ["option:collectible_checks"] }
+  - { id: 80133, name: "Cauldron RHO - Core", region: "Cauldron RHO", rules: ["option:collectible_checks"] }
+  - { id: 80134, name: "Cauldron ZETA - Core", region: "Cauldron ZETA", rules: ["option:collectible_checks"] }
+  - { id: 80135, name: "Cauldron XI - Core", region: "Cauldron XI", rules: ["option:collectible_checks"] }
+  - { id: 80136, name: "Power Cell - Ruins", region: "Embrace", rules: ["option:collectible_checks"] }
+  - { id: 80137, name: "Power Cell - Mother's Crown", region: "Nora Lands", rules: ["option:collectible_checks && (Ropecaster || Tripcaster)"] }
+  - { id: 80138, name: "Power Cell - Maker's End", region: "Maker's End", rules: ["option:collectible_checks"] }
+  - { id: 80139, name: "Power Cell - Grave-Hoard", region: "Grave-Hoard", rules: ["option:collectible_checks"] }
+  - { id: 80140, name: "Power Cell - GAIA Prime", region: "GAIA Prime", rules: ["option:collectible_checks"] }
+  - { id: 80141, name: "Bandit Camp #1", region: "Nora Lands", rules: ["option:collectible_checks"] }
+  - { id: 80142, name: "Bandit Camp #2", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80143, name: "Bandit Camp #3", region: "Sundom", rules: ["option:collectible_checks"] }
+  - { id: 80144, name: "Bandit Camp #4", region: "Sundom", rules: ["option:collectible_checks && (Blast Sling || Tearblaster)"] }
+  - { id: 80145, name: "Bandit Camp #5", region: "Sunfall", rules: ["option:collectible_checks && (Blast Sling || Tearblaster)"] }
+  - { id: 80146, name: "Bandit Camp #6", region: "Sunfall", rules: ["option:collectible_checks && (Blast Sling || Tearblaster)"] }
+  - { id: 80147, name: "Animal Figurine #1", region: "The Cut", rules: ["option:frozen_wilds && option:collectible_checks"] }
+  - { id: 80148, name: "Animal Figurine #2", region: "The Cut", rules: ["option:frozen_wilds && option:collectible_checks"] }
+  - { id: 80149, name: "Animal Figurine #3", region: "The Cut", rules: ["option:frozen_wilds && option:collectible_checks"] }
+  - { id: 80150, name: "Animal Figurine #4", region: "The Cut", rules: ["option:frozen_wilds && option:collectible_checks"] }
+  - { id: 80151, name: "Animal Figurine #5", region: "The Cut", rules: ["option:frozen_wilds && option:collectible_checks"] }
+  - { id: 80152, name: "Animal Figurine #6", region: "The Cut", rules: ["option:frozen_wilds && option:collectible_checks"] }
+  - { id: 80153, name: "Pigment - Light Salt", region: "The Cut", rules: ["option:frozen_wilds && option:collectible_checks"] }
+  - { id: 80154, name: "Pigment - Medium Salt", region: "The Cut", rules: ["option:frozen_wilds && option:collectible_checks"] }
+  - { id: 80155, name: "Pigment - Dark Salt", region: "The Cut", rules: ["option:frozen_wilds && option:collectible_checks"] }
+  - { id: 80156, name: "Pigment - Light Crystal", region: "The Cut", rules: ["option:frozen_wilds && option:collectible_checks"] }
+  - { id: 80157, name: "Pigment - Medium Crystal", region: "The Cut", rules: ["option:frozen_wilds && option:collectible_checks"] }
+  - { id: 80158, name: "Pigment - Dark Crystal", region: "The Cut", rules: ["option:frozen_wilds && option:collectible_checks"] }
+  - { id: 80159, name: "Pigment - Light Oxide", region: "The Cut", rules: ["option:frozen_wilds && option:collectible_checks"] }
+  - { id: 80160, name: "Pigment - Medium Oxide", region: "The Cut", rules: ["option:frozen_wilds && option:collectible_checks"] }
+  - { id: 80161, name: "Pigment - Dark Oxide", region: "The Cut", rules: ["option:frozen_wilds && option:collectible_checks"] }
+  - { id: 80162, name: "Cauldron EPSILON - Core", region: "Cauldron EPSILON", rules: ["option:frozen_wilds && option:collectible_checks"] }
+  - { id: 80163, name: "Main Quest - A Gift from the Past", region: "Embrace", rules: ["option:quest_checks"] }
+  - { id: 80164, name: "Main Quest - Lessons of the Wild", region: "Embrace", rules: ["option:quest_checks"] }
+  - { id: 80165, name: "Main Quest - The Point of the Spear", region: "Embrace", rules: ["option:quest_checks"] }
+  - { id: 80166, name: "Main Quest - The Proving", region: "Embrace", rules: ["option:quest_checks"] }
+  - { id: 80167, name: "Main Quest - Mother's Heart", region: "Nora Lands", rules: ["option:quest_checks"] }
+  - { id: 80168, name: "Main Quest - The Womb of the Mountain", region: "Nora Lands", rules: ["option:quest_checks"] }
+  - { id: 80169, name: "Main Quest - A Seeker at the Gates", region: "Nora Lands", rules: ["option:quest_checks"] }
+  - { id: 80170, name: "Main Quest - The War-Chief's Trail", region: "Nora Lands", rules: ["option:quest_checks"] }
+  - { id: 80171, name: "Main Quest - Revenge of the Nora", region: "Nora Lands", rules: ["option:quest_checks"] }
+  - { id: 80172, name: "Main Quest - The City of the Sun", region: "Meridian", rules: ["option:quest_checks"] }
+  - { id: 80173, name: "Main Quest - The Field of the Fallen", region: "Sundom", rules: ["option:quest_checks"] }
+  - { id: 80174, name: "Main Quest - Into the Borderlands", region: "Sundom", rules: ["option:quest_checks"] }
+  - { id: 80175, name: "Main Quest - Maker's End", region: "Maker's End", rules: ["option:quest_checks"] }
+  - { id: 80176, name: "Main Quest - The Grave-Hoard", region: "Grave-Hoard", rules: ["option:quest_checks"] }
+  - { id: 80177, name: "Main Quest - The Sun Shall Fall", region: "Sunfall", rules: ["option:quest_checks"] }
+  - { id: 80178, name: "Main Quest - To Curse the Darkness", region: "Sundom", rules: ["option:quest_checks"] }
+  - { id: 80179, name: "Main Quest - Deep Secrets of the Earth", region: "Sundom", rules: ["option:quest_checks"] }
+  - { id: 80180, name: "Main Quest - The Terror of the Sun", region: "Sunfall", rules: ["option:quest_checks"] }
+  - { id: 80181, name: "Main Quest - The Heart of the Nora", region: "Nora Lands", rules: ["option:quest_checks && (Carja Writ && Override: Cauldron RHO)"] }
+  - { id: 80182, name: "Main Quest - The Mountain That Fell", region: "GAIA Prime", rules: ["option:quest_checks"] }
+  - { id: 80183, name: "Main Quest - The Looming Shadow", region: "Meridian", rules: ["option:quest_checks && (Master Override)"] }
+  - { id: 80184, name: "Side Quest - The Forgotten", region: "Embrace", rules: ["option:quest_checks"] }
+  - { id: 80185, name: "Side Quest - In Her Mother's Footsteps", region: "Embrace", rules: ["option:quest_checks"] }
+  - { id: 80186, name: "Side Quest - Ancient Armory", region: "Nora Lands", rules: ["option:quest_checks && (Power Cell:5)"] }
+  - { id: 80187, name: "Side Quest - A Daughter's Vengeance", region: "Nora Lands", rules: ["option:quest_checks"] }
+  - { id: 80188, name: "Side Quest - A Moment's Peace", region: "Nora Lands", rules: ["option:quest_checks"] }
+  - { id: 80189, name: "Side Quest - Underequipped", region: "Nora Lands", rules: ["option:quest_checks"] }
+  - { id: 80190, name: "Side Quest - Insult to Injury", region: "Nora Lands", rules: ["option:quest_checks"] }
+  - { id: 80191, name: "Side Quest - Robbing the Rich", region: "Meridian", rules: ["option:quest_checks"] }
+  - { id: 80192, name: "Side Quest - Honor the Fallen", region: "Meridian", rules: ["option:quest_checks"] }
+  - { id: 80193, name: "Side Quest - Fatal Inheritance", region: "Meridian", rules: ["option:quest_checks"] }
+  - { id: 80194, name: "Side Quest - Deadliest Game", region: "Meridian", rules: ["option:quest_checks"] }
+  - { id: 80195, name: "Side Quest - Redmaw", region: "Meridian", rules: ["option:quest_checks"] }
+  - { id: 80196, name: "Side Quest - Hunter's Blind", region: "Meridian", rules: ["option:quest_checks"] }
+  - { id: 80197, name: "Side Quest - Hammer and Steel", region: "Sundom", rules: ["option:quest_checks"] }
+  - { id: 80198, name: "Side Quest - Heap of Trouble", region: "Sundom", rules: ["option:quest_checks"] }
+  - { id: 80199, name: "Side Quest - Death from the Skies", region: "Sundom", rules: ["option:quest_checks && (Ropecaster || Shock Arrows)"] }
+  - { id: 80200, name: "Side Quest - Sun and Shadow", region: "Sundom", rules: ["option:quest_checks"] }
+  - { id: 80201, name: "Side Quest - Sunstone Rock", region: "Sundom", rules: ["option:quest_checks && (Ropecaster)"] }
+  - { id: 80202, name: "Side Quest - Cause for Concern", region: "Sundom", rules: ["option:quest_checks"] }
+  - { id: 80203, name: "Side Quest - Blood on Stone", region: "Sundom", rules: ["option:quest_checks"] }
+  - { id: 80204, name: "Side Quest - Queen's Bandit", region: "Sundom", rules: ["option:quest_checks"] }
+  - { id: 80205, name: "Frozen Wilds - Into the Frozen Wilds", region: "The Cut", rules: ["option:frozen_wilds && option:quest_checks"] }
+  - { id: 80206, name: "Frozen Wilds - The Shaman's Path", region: "The Cut", rules: ["option:frozen_wilds && option:quest_checks"] }
+  - { id: 80207, name: "Frozen Wilds - For the Werak", region: "The Cut", rules: ["option:frozen_wilds && option:quest_checks"] }
+  - { id: 80208, name: "Frozen Wilds - Firebreak", region: "The Cut", rules: ["option:frozen_wilds && option:quest_checks && (Fire Arrows || Freeze Arrows)"] }
+  - { id: 80209, name: "Frozen Wilds - The Forge of Winter", region: "Cauldron EPSILON", rules: ["option:frozen_wilds && option:quest_checks && (Override: Cauldron EPSILON)"] }
+  - { id: 80210, name: "Frozen Wilds - The Hunters Three", region: "The Cut", rules: ["option:frozen_wilds && option:quest_checks"] }
+  - { id: 80211, name: "Frozen Wilds - Waterlogged", region: "The Cut", rules: ["option:frozen_wilds && option:quest_checks"] }
+  - { id: 80212, name: "Frozen Wilds - Frontier Justice", region: "The Cut", rules: ["option:frozen_wilds && option:quest_checks"] }
+  - { id: 80213, name: "Frozen Wilds - The Survivor", region: "The Cut", rules: ["option:frozen_wilds && option:quest_checks"] }
+  - { id: 80214, name: "Frozen Wilds - Hunter's Lodge - Control", region: "The Cut", rules: ["option:frozen_wilds && option:quest_checks"] }
+  - { id: 80215, name: "Frozen Wilds - Hunter's Lodge - Onslaught", region: "The Cut", rules: ["option:frozen_wilds && option:quest_checks"] }
+  - { id: 80216, name: "Frozen Wilds - Hunter's Lodge - Chieftain Hunting Trial", region: "The Cut", rules: ["option:frozen_wilds && option:quest_checks"] }
+  - { id: 80217, name: "Frozen Wilds - A Secret Shared", region: "The Cut", rules: ["option:frozen_wilds && option:quest_checks"] }
+  - { id: 80218, name: "Frozen Wilds - The Claws Beneath", region: "The Cut", rules: ["option:frozen_wilds && option:quest_checks"] }
+  - { id: 80219, name: "Frozen Wilds - Geared Up: Stormslinger", region: "The Cut", rules: ["option:frozen_wilds && option:quest_checks"] }
+  - { id: 80220, name: "Frozen Wilds - Geared Up: Icerail", region: "The Cut", rules: ["option:frozen_wilds && option:quest_checks"] }
+  - { id: 80221, name: "Frozen Wilds - Geared Up: Forgefire", region: "The Cut", rules: ["option:frozen_wilds && option:quest_checks"] }
+  - { id: 80222, name: "Frozen Wilds - Ikrie's Challenge", region: "The Cut", rules: ["option:frozen_wilds && option:quest_checks"] }
+  - { id: 80223, name: "Frozen Wilds - Out of the Forge", region: "The Cut", rules: ["option:frozen_wilds && option:quest_checks"] }
+
+regions:
+  - name: "Menu"
+    connects_to:
+      - { region: "Embrace" }
+  - name: "Embrace"
+    connects_to:
+      - { region: "Nora Lands", rules: ["Nora Brave"] }
+  - name: "Nora Lands"
+    connects_to:
+      - { region: "Cauldron SIGMA" }
+      - { region: "Sundom", rules: ["Carja Writ"] }
+      - { region: "Maker's End", rules: ["Carja Writ && Tripcaster"] }
+  - name: "Cauldron SIGMA"
+  - name: "Sundom"
+    connects_to:
+      - { region: "Meridian" }
+      - { region: "Cauldron RHO", rules: ["Override: Cauldron SIGMA"] }
+      - { region: "Grave-Hoard", rules: ["Ropecaster"] }
+      - { region: "GAIA Prime", rules: ["Override: Cauldron RHO && Strider Mount"] }
+      - { region: "Sunfall", rules: ["Blast Sling && (Strider Mount || Override: Cauldron RHO)"] }
+      - { region: "The Cut", rules: ["option:frozen_wilds && Banuk Totem"] }
+  - name: "Meridian"
+    connects_to:
+      - { region: "The Spire", rules: ["Master Override && Override: Cauldron XI"] }
+  - name: "Cauldron RHO"
+    connects_to:
+      - { region: "Cauldron ZETA", rules: ["Override: Cauldron RHO"] }
+  - name: "Cauldron ZETA"
+  - name: "Sunfall"
+    connects_to:
+      - { region: "Cauldron XI", rules: ["Override: Cauldron ZETA"] }
+  - name: "Cauldron XI"
+  - name: "Maker's End"
+  - name: "Grave-Hoard"
+  - name: "GAIA Prime"
+  - name: "The Cut"
+    connects_to:
+      - { region: "Cauldron EPSILON", rules: ["Override: Cauldron XI || Override: Cauldron EPSILON"] }
+  - name: "Cauldron EPSILON"
+  - name: "The Spire"
+
+events:
+  - { name: "HADES Defeated", region: "The Spire", rules: ["Blast Sling || Tearblaster || Sharpshot Bow"] }
+goal: "HADES Defeated"
+
+options:
+  enemy_checks:
+    type: toggle
+    default: true
+  collectible_checks:
+    type: toggle
+    default: true
+  quest_checks:
+    type: toggle
+    default: true
+  frozen_wilds:
+    type: toggle
+    default: true
+  death_link:
+    type: toggle
+    default: false
+  accessibility:
+    type: choice
+    values: [full, minimal, none]
+    default: full
+  progression_balancing:
+    type: range
+    min: 0
+    max: 99
+    default: 50

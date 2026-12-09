@@ -17,14 +17,18 @@ Synchro est un système de modification inter-jeux révolutionnaire qui fusionne
 
 ## Jeux supportés
 
-| Jeu | Plateforme | Statut |
-|---|---|---|
-| Hollow Knight | Steam | ✅ MVP |
-| Hollow Knight: Silksong | Steam | ✅ MVP |
-| A Link to the Past | RetroArch / SNES | ✅ MVP |
-| Ocarina of Time | RetroArch / N64 | ✅ MVP |
-| Elden Ring | Steam (offline) | 🟡 Phase 2 |
-| Dragon Age: Origins | PC natif | 🟠 Phase 3 |
+| Jeu | Plateforme | Génération | Statut |
+|---|---|---|---|
+| Hollow Knight | Steam + mod Archipelago | Native (logique importée d'Archipelago) | ✅ Testé de bout en bout (serveur) |
+| Elden Ring | Steam (hors ligne) + mod | Archipelago (`eldenring.apworld`) | ✅ Seed mixte testée (serveur) |
+| Breath of the Wild | Savage Wind (PC) + dump Switch 1.9.0 | Archipelago (`botwsw.apworld`) | ✅ Seed mixte testée (serveur) |
+| Ocarina of Time | BizHawk + ROM NTSC 1.0 | Archipelago (intégré) | 🟡 Logique OK, sortie à tester avec une ROM |
+| Hollow Knight: Silksong | Steam + mod BepInEx | Archipelago (`silksong.apworld`) | 🟡 Branché, génération à tester |
+| Horizon Zero Dawn | Steam (Complete Edition ou Remastered) + client Synchro | Native (monde Synchro, 224 checks DLC inclus) | 🟠 Logique, seeds et client prêts ; adresses mémoire à trouver ([détails](docs/horizon-zero-dawn.md)) |
+| A Link to the Past | — | — | 🟠 Exemple, pas encore jouable |
+| Dragon Age: Origins | — | — | 🟠 Exemple, pas encore jouable |
+
+« Testé (serveur) » : la seed est générée, hébergée par Synchro et les objets passent entre les jeux ; pas encore testé manette en main.
 
 ## Stack technique
 
@@ -54,7 +58,7 @@ Synchro est un système de modification inter-jeux révolutionnaire qui fusionne
 ## Démarrage rapide
 
 ```bash
-# Prérequis : Node 20+, pnpm, Rust stable
+# Prérequis : Node 20+, pnpm 10, Rust stable
 bash scripts/setup.sh
 pnpm dev
 ```

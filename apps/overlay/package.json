@@ -1,23 +1,6 @@
 {
   "name": "overlay",
   "private": true,
-  "version": "0.1.0",
-  "type": "module",
-  "scripts": {
-    "dev": "vite --port 38282",
-    "build": "tsc && vite build",
-    "lint": "eslint src --ext .ts,.tsx"
-  },
-  "dependencies": {
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
-  },
-  "devDependencies": {
-    "@types/react": "^18.3.1",
-    "@types/react-dom": "^18.3.1",
-    "@vitejs/plugin-react": "^4.3.1",
-    "tailwindcss": "^3.4.3",
-    "typescript": "^5.4.0",
-    "vite": "^5.3.1"
-  }
+  "version": "0.2.0",
+  "description": "OBS overlay page, served by the Synchro launcher (see packages/net-server/src/overlay.rs). Plain HTML, no build step."
 }

@@ -1,0 +1,54 @@
+# Publishes a Synchro version that installed copies pick up as an in-app update.
+# Run it by publishing a GitHub release (tag vX.Y.Z, same as the version in
+# apps/desktop/src-tauri/tauri.conf.json), or from the Actions tab.
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Build & publish (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: apps/desktop
+          args: --config src-tauri/tauri.release.conf.json
+          releaseId: ${{ github.event.release.id }}
+          tagName: ${{ github.event_name == 'workflow_dispatch' && 'v__VERSION__' || '' }}
+          releaseName: Synchro v__VERSION__
+          releaseDraft: false
+          includeUpdaterJson: true
+      # Horizon Zero Dawn client and its empty address file, next to the installer.
+      - name: Build the Horizon Zero Dawn client
+        if: github.event_name == 'release'
+        shell: bash
+        run: |
+          cargo build --release -p game-client
+          mkdir hzd && cp target/release/synchro-hzd-client.exe hzd/
+          ./hzd/synchro-hzd-client.exe --template > hzd/hzd-addresses.yml
+          cp docs/horizon-zero-dawn.md hzd/LISEZMOI.md
+          7z a Synchro-HZD-client.zip ./hzd/*
+          gh release upload "${{ github.event.release.tag_name }}" Synchro-HZD-client.zip --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

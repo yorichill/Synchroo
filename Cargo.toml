@@ -5,6 +5,7 @@ members = [
   "packages/engine-generator",
   "packages/detector",
   "packages/patcher-core",
+  "packages/game-client",
 ]
 resolver = "2"
 
